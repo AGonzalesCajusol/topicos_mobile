@@ -1253,10 +1253,11 @@ class _ProgrammingCard extends StatelessWidget {
                 ? 'Listo para iniciar'
                 : text(item['status'], 'Programado');
 
-    final statusColor = routeFinished ? _muted : _green;
-    final statusBackground = routeFinished
-        ? AppTheme.surfaceSoft
-        : AppTheme.greenSoft;
+    final emphasizedStatus = routeStarted || ready;
+    final statusColor = emphasizedStatus ? _green : _muted;
+    final statusBackground = emphasizedStatus
+        ? AppTheme.greenSoft
+        : AppTheme.surfaceSoft;
 
     final routeDate = _effectiveProgrammingDate(item);
     final now = DateTime.now();
