@@ -1146,6 +1146,8 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: _surface,
         activeColor: _green,
         inactiveColor: _muted,
+        border: Border(top: BorderSide(color: _border, width: .6)),
+        height: 60,
         currentIndex: _todayOnly ? 0 : 1,
         onTap: (index) {
           if (index == 0) {
