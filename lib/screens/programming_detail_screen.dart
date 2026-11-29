@@ -287,7 +287,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                       children: [
                         Icon(
                           Icons.schedule_rounded,
-                          color: Color(0xFFD98B24),
+                          color: AppTheme.warning,
                           size: 17,
                         ),
                         const SizedBox(width: 8),
@@ -335,13 +335,13 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: (allAttended ? _success : const Color(0xFFD98B24))
+                color: (allAttended ? _success : AppTheme.warning)
                     .withValues(alpha: .12),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 allAttended ? Icons.groups_rounded : Icons.group_outlined,
-                color: allAttended ? _success : const Color(0xFFD98B24),
+                color: allAttended ? _success : AppTheme.warning,
               ),
             ),
             const SizedBox(width: 11),
@@ -935,14 +935,14 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
         point: route.first,
         width: 42,
         height: 42,
-        child: mapPoint(const Color(0xFF16A34A), Icons.flag_rounded),
+        child: mapPoint(_accent, Icons.flag_rounded),
       ));
       if (route.length > 1 && routeFinished) {
         markers.add(Marker(
           point: route.last,
           width: 42,
           height: 42,
-          child: mapPoint(const Color(0xFF111827), Icons.flag_rounded),
+          child: mapPoint(_primaryText, Icons.flag_rounded),
         ));
       }
     }
@@ -953,7 +953,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
       polylines.add(Polyline(
         points: segment,
         strokeWidth: 5,
-        color: const Color(0xFF16A34A),
+        color: _accent,
       ));
     }
 
@@ -1088,9 +1088,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                     Text(
                       routeFinished ? 'Finalizado' : 'En vivo',
                       style: TextStyle(
-                        color: routeFinished
-                            ? const Color(0xFF475569)
-                            : const Color(0xFF166534),
+                        color: routeFinished ? _secondaryText : _accent,
                         fontSize: 9,
                         fontWeight: FontWeight.w900,
                         letterSpacing: .4,
