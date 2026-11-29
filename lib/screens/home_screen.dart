@@ -731,7 +731,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'RSU  ·  OPERACIONES',
+                              'RSU  ·  CONDUCTORES',
                               style: TextStyle(color: _muted, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.1),
                             ),
                             const SizedBox(height: 4),
@@ -739,7 +739,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               'Hola, $name',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: _cream, fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -0.7),
+                              style: TextStyle(color: _cream, fontSize: 23, fontWeight: FontWeight.w700, letterSpacing: -0.5),
                             ),
                           ],
                         ),
@@ -756,7 +756,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Text(
                         'Mis recorridos',
-                        style: TextStyle(color: _cream, fontSize: 23, fontWeight: FontWeight.w800, letterSpacing: -0.55),
+                        style: TextStyle(color: _cream, fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.35),
                       ),
                       const SizedBox(height: 5),
                       Text(
@@ -768,101 +768,80 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               if (_todayOnly)
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(22, 4, 22, 18),
-                sliver: SliverToBoxAdapter(
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(19),
-                    decoration: BoxDecoration(
-                      color: AppTheme.greenSoft,
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(CupertinoIcons.info_circle, color: _green, size: 21),
-                        const SizedBox(width: 11),
-                        Expanded(
-                          child: Text(
-                            'El recorrido se habilita cuando todo el personal registra su asistencia y estás dentro del horario permitido.',
-                            style: TextStyle(color: _green, fontSize: 13, height: 1.45, fontWeight: FontWeight.w500),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              if (!_todayOnly)
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
                   sliver: SliverToBoxAdapter(
                     child: Container(
-                      padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
+                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
                       decoration: BoxDecoration(
-                        color: _surface,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: _border),
+                        color: AppTheme.greenSoft,
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: AppTheme.greenSoft,
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                            child: Icon(Icons.tune_rounded, color: _green, size: 22),
-                          ),
-                          const SizedBox(width: 12),
+                          Icon(CupertinoIcons.info_circle, color: _green, size: 18),
+                          const SizedBox(width: 9),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Tus filtros',
-                                  style: TextStyle(
-                                    color: _cream,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  '${_dateRange == null ? 'Todas las fechas' : '${_formatDate(_dateRange!.start)} – ${_formatDate(_dateRange!.end)}'} · $_routeFilter',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(color: _muted, fontSize: 10),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          OutlinedButton.icon(
-                            onPressed: _showFiltersSheet,
-                            icon: Icon(Icons.filter_list_rounded, size: 17),
-                            label: Text(
-                              (_dateRange != null || _routeFilter != 'Todos')
-                                  ? 'Editar'
-                                  : 'Filtrar',
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: _green,
-                              side: BorderSide(color: _green),
-                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              textStyle: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
+                            child: Text(
+                              'El inicio se habilita cuando todo el personal registra su asistencia y estás dentro del horario.',
+                              style: TextStyle(
+                                color: _green,
+                                fontSize: 12,
+                                height: 1.4,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ),
                         ],
                       ),
+                    ),
+                  ),
+                ),
+              if (!_todayOnly)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                  sliver: SliverToBoxAdapter(
+                    child: Row(
+                      children: [
+                        Icon(Icons.filter_list_rounded, color: _muted, size: 19),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Filtros',
+                                style: TextStyle(
+                                  color: _cream,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${_dateRange == null ? 'Todas las fechas' : '${_formatDate(_dateRange!.start)} – ${_formatDate(_dateRange!.end)}'} · $_routeFilter',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: _muted, fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: _showFiltersSheet,
+                          icon: const Icon(Icons.tune_rounded, size: 17),
+                          label: Text(
+                            (_dateRange != null || _routeFilter != 'Todos')
+                                ? 'Editar'
+                                : 'Filtrar',
+                          ),
+                          style: TextButton.styleFrom(
+                            foregroundColor: _green,
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                            textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -1041,15 +1020,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   final visibleIds = visibleItems.map((item) => item['id'].toString()).toSet();
                   appendSection(
-                    'EN CURSO',
+                    'En curso',
                     activeItems.where((item) => visibleIds.contains(item['id'].toString())).toList(),
                   );
                   appendSection(
-                    'PRÓXIMOS RECORRIDOS',
+                    'Próximos recorridos',
                     upcomingItems.where((item) => visibleIds.contains(item['id'].toString())).toList(),
                   );
                   appendSection(
-                    'HISTORIAL',
+                    'Historial',
                     historyItems.where((item) => visibleIds.contains(item['id'].toString())).toList(),
                   );
 
@@ -1066,28 +1045,14 @@ class _HomeScreenState extends State<HomeScreen> {
                           final kind = entry['kind'];
                           if (kind == 'summary') {
                             return Padding(
-                              padding: const EdgeInsets.only(bottom: 7),
-                              child: Row(
-                                children: [
-                                  Text(
-                                    'Mostrando ${entry['visible']} de ${entry['total']} recorridos',
-                                    style: TextStyle(
-                                      color: _muted,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  Text(
-                                    'ORDENADOS POR FECHA',
-                                    style: TextStyle(
-                                      color: _muted,
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: .5,
-                                    ),
-                                  ),
-                                ],
+                              padding: const EdgeInsets.only(bottom: 5),
+                              child: Text(
+                                '${entry['visible']} de ${entry['total']} recorridos',
+                                style: TextStyle(
+                                  color: _muted,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                             );
                           }
@@ -1211,29 +1176,17 @@ class _SectionHeader extends StatelessWidget {
         Text(
           label,
           style: TextStyle(
-            color: _muted,
-            fontSize: 10,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1,
+            color: _cream,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-          decoration: BoxDecoration(
-            color: AppTheme.surfaceSoft,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(
-            count.toString(),
-            style: TextStyle(
-              color: _muted,
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
+        const SizedBox(width: 7),
+        Text(
+          count.toString(),
+          style: TextStyle(color: _muted, fontSize: 11),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 12),
         Expanded(child: Divider(color: _border, height: 1)),
       ],
     );
@@ -1249,22 +1202,13 @@ class _DateGroupHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(
-            color: _green,
-            shape: BoxShape.circle,
-          ),
-        ),
-        const SizedBox(width: 9),
         Text(
           label,
           style: TextStyle(
-            color: _cream,
+            color: _muted,
             fontSize: 11,
-            fontWeight: FontWeight.w900,
-            letterSpacing: .75,
+            fontWeight: FontWeight.w600,
+            letterSpacing: .2,
           ),
         ),
         const SizedBox(width: 10),
@@ -1309,20 +1253,10 @@ class _ProgrammingCard extends StatelessWidget {
                 ? 'Listo para iniciar'
                 : text(item['status'], 'Programado');
 
-    final statusColor = routeFinished
-        ? const Color(0xFF64748B)
-        : routeStarted
-            ? const Color(0xFF16865A)
-            : ready
-                ? _green
-                : const Color(0xFFB7791F);
+    final statusColor = routeFinished ? _muted : _green;
     final statusBackground = routeFinished
-        ? (AppTheme.isDark ? const Color(0xFF2B3540) : const Color(0xFFE9EEF3))
-        : routeStarted
-            ? AppTheme.greenSoft
-            : ready
-                ? AppTheme.greenSoft
-                : (AppTheme.isDark ? const Color(0xFF49371F) : const Color(0xFFFFF4DE));
+        ? AppTheme.surfaceSoft
+        : AppTheme.greenSoft;
 
     final routeDate = _effectiveProgrammingDate(item);
     final now = DateTime.now();
@@ -1331,138 +1265,112 @@ class _ProgrammingCard extends StatelessWidget {
     final dateText = routeDate == null
         ? text(item['date'], (item['days'] as List?)?.join(' · ') ?? 'Fecha pendiente')
         : routeDate == todayDate
-            ? 'HOY · ${_formatCardDate(routeDate)}'
+            ? 'Hoy · ${_formatCardDate(routeDate)}'
             : routeDate == tomorrow
-                ? 'MAÑANA · ${_formatCardDate(routeDate)}'
+                ? 'Mañana · ${_formatCardDate(routeDate)}'
                 : _formatCardDate(routeDate);
     final zone = text(item['zone'], 'Zona sin especificar');
     final vehicle = text(item['vehicle'], 'Sin vehículo');
     final plate = text(item['plate'], 'Sin placa');
     final hours = text(item['hours'], 'Horario por confirmar');
+    final present = (num.tryParse(item['present_count']?.toString() ?? '') ?? 0)
+        .toInt();
+    final attendanceProgress = people.isEmpty
+        ? 0.0
+        : (present / people.length).clamp(0.0, 1.0).toDouble();
 
     Widget metaItem(IconData icon, String label, String value) {
       return Expanded(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
-          decoration: BoxDecoration(
-            color: AppTheme.surfaceSoft,
-            borderRadius: BorderRadius.circular(13),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, color: _muted, size: 17),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label.toUpperCase(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: _muted,
-                        fontSize: 8,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: .45,
-                      ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: _muted, size: 17),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(color: _muted, fontSize: 10),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: _cream,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: _cream,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     }
 
     return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(20),
+      color: _surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+        side: BorderSide(color: _border),
+      ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: _surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: _border),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: AppTheme.isDark ? .10 : .045),
-                blurRadius: 18,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
+        borderRadius: BorderRadius.circular(15),
+        child: Padding(
+          padding: const EdgeInsets.all(15),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: AppTheme.greenSoft,
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: Text(
-                      'RSU  #${text(item['id'])}',
-                      style: TextStyle(
-                        color: _green,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: .5,
-                      ),
+                  Text(
+                    'Recorrido #${text(item['id'])}',
+                    style: TextStyle(
+                      color: _muted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const Spacer(),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                     decoration: BoxDecoration(
                       color: statusBackground,
-                      borderRadius: BorderRadius.circular(30),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       status,
                       style: TextStyle(
                         color: statusColor,
                         fontSize: 10,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 15),
+              const SizedBox(height: 10),
               Text(
                 zone,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: _cream,
-                  fontSize: 19,
-                  height: 1.15,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -.45,
+                  fontSize: 17,
+                  height: 1.2,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 13),
+              const SizedBox(height: 12),
               Row(
                 children: [
-                  Icon(Icons.calendar_month_rounded, color: _green, size: 17),
+                  Icon(Icons.calendar_today_outlined, color: _muted, size: 15),
                   const SizedBox(width: 7),
                   Expanded(
                     child: Text(
@@ -1470,84 +1378,79 @@ class _ProgrammingCard extends StatelessWidget {
                       style: TextStyle(
                         color: _cream,
                         fontSize: 12,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
-                  Icon(Icons.schedule_rounded, color: _green, size: 17),
+                  Icon(Icons.schedule_outlined, color: _muted, size: 15),
                   const SizedBox(width: 6),
                   Text(
                     hours,
                     style: TextStyle(
                       color: _cream,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 13),
+              Divider(color: _border, height: 1),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   metaItem(Icons.local_shipping_outlined, 'Vehículo', vehicle),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 14),
                   metaItem(Icons.pin_outlined, 'Placa', plate),
                 ],
               ),
               if (today && people.isNotEmpty) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: 13),
                 Divider(color: _border, height: 1),
-                const SizedBox(height: 12),
+                const SizedBox(height: 11),
                 Row(
                   children: [
-                    Icon(Icons.groups_2_outlined, color: _green, size: 18),
-                    const SizedBox(width: 7),
                     Expanded(
                       child: Text(
                         'Personal asignado',
                         style: TextStyle(
                           color: _cream,
                           fontSize: 12,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                     Text(
-                      '${item['present_count'] ?? 0}/${people.length} presentes',
+                      '$present de ${people.length} presentes',
                       style: TextStyle(
                         color: _muted,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
-                    minHeight: 5,
-                    value: people.isEmpty
-                        ? 0
-                        : ((num.tryParse(item['present_count']?.toString() ?? '') ?? 0) /
-                                people.length)
-                            .clamp(0.0, 1.0)
-                            .toDouble(),
+                    minHeight: 4,
+                    value: attendanceProgress,
                     backgroundColor: AppTheme.surfaceSoft,
                     valueColor: AlwaysStoppedAnimation<Color>(_green),
                   ),
                 ),
-                const SizedBox(height: 9),
+                const SizedBox(height: 7),
                 ...people.map((raw) {
                   final person = Map<String, dynamic>.from(raw as Map);
                   final attended = _apiFlag(person['attended']);
                   final role = person['role'] == 'driver' ? 'Conductor' : 'Ayudante';
                   return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(
                       children: [
                         Icon(
-                          attended ? Icons.check_circle_rounded : Icons.schedule_rounded,
+                          attended ? Icons.check_circle_outline : Icons.schedule_outlined,
                           color: attended ? _green : _muted,
                           size: 15,
                         ),
@@ -1558,33 +1461,37 @@ class _ProgrammingCard extends StatelessWidget {
                             style: TextStyle(
                               color: _cream,
                               fontSize: 11,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
-                        Text(role, style: TextStyle(color: _muted, fontSize: 9)),
+                        Text(
+                          role,
+                          style: TextStyle(color: _muted, fontSize: 10),
+                        ),
                       ],
                     ),
                   );
                 }),
               ],
-              const SizedBox(height: 14),
-              Divider(color: _border, height: 1),
-              const SizedBox(height: 11),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Text(
-                    'Ver programación',
-                    style: TextStyle(
-                      color: _green,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Ver recorrido',
+                      style: TextStyle(
+                        color: _green,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  Icon(Icons.arrow_forward_rounded, color: _green, size: 17),
-                ],
+                    const SizedBox(width: 5),
+                    Icon(Icons.arrow_forward_rounded, color: _green, size: 16),
+                  ],
+                ),
               ),
             ],
           ),
