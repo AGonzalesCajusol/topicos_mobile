@@ -862,11 +862,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ? 'Editar'
                                 : 'Filtrar',
                           ),
-                          style: TextButton.styleFrom(
-                            foregroundColor: _green,
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                            textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                          ),
                         ),
                       ],
                     ),
@@ -1595,7 +1590,7 @@ class _EmptyState extends StatelessWidget {
             const SizedBox(height: 7),
             Text(message, textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 13, height: 1.5)),
             const SizedBox(height: 18),
-            TextButton(onPressed: onTap, child: Text(action, style: TextStyle(color: _green, fontWeight: FontWeight.w800))),
+            TextButton(onPressed: onTap, child: Text(action)),
           ],
         ),
       ),
