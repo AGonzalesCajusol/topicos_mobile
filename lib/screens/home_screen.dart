@@ -13,6 +13,32 @@ const _muted = AppColors.muted;
 const _green = AppColors.green;
 const _pending = AppColors.muted;
 
+
+DateTime? _programmingDate(dynamic raw) {
+  if (raw == null) return null;
+  final value = raw.toString().trim();
+  if (value.isEmpty) return null;
+  final iso = DateTime.tryParse(value);
+  if (iso != null) return DateTime(iso.year, iso.month, iso.day);
+
+  final match = RegExp(r'^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})').firstMatch(value);
+  if (match != null) {
+    final first = int.parse(match.group(1)!);
+    final second = int.parse(match.group(2)!);
+    final year = int.parse(match.group(3)!);
+    // Las fechas de la API suelen mostrarse como día/mes/año.
+    return DateTime(year, second, first);
+  }
+  return null;
+}
+
+int _programmingMinutes(dynamic raw) {
+  if (raw == null) return 0;
+  final match = RegExp(r'(\\d{1,2}):(\\d{2})').firstMatch(raw.toString());
+  if (match == null) return 0;
+  return int.parse(match.group(1)!) * 60 + int.parse(match.group(2)!);
+}
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -30,6 +56,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool _todayOnly = true;
   String _routeFilter = 'Todos';
+  String _timeFilter = 'Próximos';
   late Future<Map<String, dynamic>> _programmingFuture;
   bool _loggingOut = false;
 
@@ -50,6 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _todayOnly = today;
       _routeFilter = 'Todos';
+      _timeFilter = 'Próximos';
       _loadProgramaciones();
     });
   }
@@ -268,7 +296,39 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-              if (!_todayOnly)
+              if (!_todayOnly) ...[
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(left: 2, bottom: 8),
+                          child: Text(
+                            'PERIODO',
+                            style: TextStyle(color: _muted, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1),
+                          ),
+                        ),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final filter in const ['Próximos', 'Hoy', 'Anteriores', 'Todos']) ...[
+                                _FilterButton(
+                                  label: filter,
+                                  selected: _timeFilter == filter,
+                                  onTap: () => setState(() => _timeFilter = filter),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                   sliver: SliverToBoxAdapter(
@@ -289,6 +349,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
+              ],
               FutureBuilder<Map<String, dynamic>>(
                 future: _programmingFuture,
                 builder: (context, snapshot) {
@@ -322,11 +383,30 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   final response = snapshot.data ?? {};
                   final items = (response['data'] as List?) ?? [];
+                  final now = DateTime.now();
+                  final today = DateTime(now.year, now.month, now.day);
                   final filteredItems = items.where((raw) {
-                    if (_todayOnly || _routeFilter == 'Todos') return true;
                     if (raw is! Map) return false;
                     final routeStarted = raw['route_started'] == true;
                     final routeFinished = raw['route_finished'] == true;
+                    final date = _programmingDate(raw['date']);
+                    final effectiveDate = date ?? _programmingDate(
+                      (raw['days'] as List?)?.isNotEmpty == true
+                          ? (raw['days'] as List).first
+                          : null,
+                    );
+
+                    if (!_todayOnly) {
+                      if (_timeFilter == 'Hoy' &&
+                          (effectiveDate == null || effectiveDate != today)) return false;
+                      if (_timeFilter == 'Próximos' &&
+                          !routeStarted &&
+                          (effectiveDate == null || effectiveDate.isBefore(today))) return false;
+                      if (_timeFilter == 'Anteriores' &&
+                          (effectiveDate == null || !effectiveDate.isBefore(today))) return false;
+                    }
+
+                    if (_todayOnly || _routeFilter == 'Todos') return true;
                     switch (_routeFilter) {
                       case 'En curso':
                         return routeStarted && !routeFinished;
@@ -338,6 +418,27 @@ class _HomeScreenState extends State<HomeScreen> {
                         return true;
                     }
                   }).toList();
+
+                  // Primero los recorridos iniciados; luego los próximos por fecha y hora.
+                  // Los históricos quedan al final, del más reciente al más antiguo.
+                  filteredItems.sort((a, b) {
+                    final aMap = Map<String, dynamic>.from(a as Map);
+                    final bMap = Map<String, dynamic>.from(b as Map);
+                    final aActive = aMap['route_started'] == true && aMap['route_finished'] != true;
+                    final bActive = bMap['route_started'] == true && bMap['route_finished'] != true;
+                    if (aActive != bActive) return aActive ? -1 : 1;
+
+                    final aDate = _programmingDate(aMap['date']) ?? DateTime(2100);
+                    final bDate = _programmingDate(bMap['date']) ?? DateTime(2100);
+                    final aPast = aDate.isBefore(today);
+                    final bPast = bDate.isBefore(today);
+                    if (aPast != bPast) return aPast ? 1 : -1;
+                    final dateOrder = aPast ? bDate.compareTo(aDate) : aDate.compareTo(bDate);
+                    if (dateOrder != 0) return dateOrder;
+                    return _programmingMinutes(aMap['hours']).compareTo(
+                      _programmingMinutes(bMap['hours']),
+                    );
+                  });
 
                   if (filteredItems.isEmpty) {
                     return SliverFillRemaining(
