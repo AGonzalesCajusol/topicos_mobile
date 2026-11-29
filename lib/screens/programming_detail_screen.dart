@@ -1997,7 +1997,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                         ]
                       : people.map((person) {
                           final isDriver = person['role'] == 'driver';
-                          final attended = person['attended'] == true;
+                          final attended = _apiFlag(person['attended']);
                           final status = _value(
                             person['attendance_status'],
                             'Pendiente',
