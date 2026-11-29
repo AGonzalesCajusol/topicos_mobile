@@ -6,8 +6,6 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:geolocator_android/geolocator_android.dart';
-import 'package:geolocator_apple/geolocator_apple.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../services/api_service.dart';
@@ -335,7 +333,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
               height: 40,
               decoration: BoxDecoration(
                 color: (allAttended ? _success : const Color(0xFFD98B24))
-                    .withOpacity(.12),
+                    .withValues(alpha: .12),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
@@ -364,9 +362,9 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
               decoration: BoxDecoration(
-                color: _success.withOpacity(.09),
+                color: _success.withValues(alpha: .09),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: _success.withOpacity(.18)),
+                border: Border.all(color: _success.withValues(alpha: .18)),
               ),
               child: Row(
                 children: [
@@ -438,6 +436,8 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
           'Debes conceder permiso de ubicación para enviar las posiciones del recorrido.',
         );
       }
+
+      if (!mounted) return;
 
       if (permission != LocationPermission.always) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -934,7 +934,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
           border: Border.all(color: Colors.white, width: 3),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(.24),
+              color: Colors.black.withValues(alpha: .24),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -1046,7 +1046,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
         border: Border.all(color: _panelBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(.045),
+            color: Colors.black.withValues(alpha: .045),
             blurRadius: 24,
             offset: const Offset(0, 9),
           ),
@@ -1208,7 +1208,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                                   height: 54,
                                   child: Container(
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF2563EB).withOpacity(.14),
+                                      color: const Color(0xFF2563EB).withValues(alpha: .14),
                                       shape: BoxShape.circle,
                                     ),
                                     padding: const EdgeInsets.all(7),
@@ -1219,7 +1219,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                                         border: Border.all(color: Colors.white, width: 3),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: Colors.black.withOpacity(.22),
+                                            color: Colors.black.withValues(alpha: .22),
                                             blurRadius: 12,
                                             offset: const Offset(0, 4),
                                           ),
@@ -1239,11 +1239,11 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(.96),
+                              color: Colors.white.withValues(alpha: .96),
                               borderRadius: BorderRadius.circular(12),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(.10),
+                                  color: Colors.black.withValues(alpha: .10),
                                   blurRadius: 10,
                                   offset: const Offset(0, 3),
                                 ),
@@ -1306,7 +1306,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(.94),
+                              color: Colors.white.withValues(alpha: .94),
                               borderRadius: BorderRadius.circular(5),
                             ),
                             child: const Text('© OpenStreetMap contributors',
@@ -1425,7 +1425,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
           border: Border(top: BorderSide(color: _panelBorder)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(.045),
+              color: Colors.black.withValues(alpha: .045),
               blurRadius: 18,
               offset: const Offset(0, -5),
             ),
@@ -1796,10 +1796,10 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                                 vertical: 12,
                               ),
                               decoration: BoxDecoration(
-                                color: _success.withOpacity(.12),
+                                color: _success.withValues(alpha: .12),
                                 borderRadius: BorderRadius.circular(13),
                                 border: Border.all(
-                                  color: _success.withOpacity(.3),
+                                  color: _success.withValues(alpha: .3),
                                 ),
                               ),
                               child: const Row(
@@ -2111,7 +2111,7 @@ class _MapControlButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withOpacity(.97),
+      color: Colors.white.withValues(alpha: .97),
       elevation: 3,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
@@ -2187,9 +2187,9 @@ class _StatusBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
       decoration: BoxDecoration(
-        color: color.withOpacity(.12),
+        color: color.withValues(alpha: .12),
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: color.withOpacity(.28)),
+        border: Border.all(color: color.withValues(alpha: .28)),
       ),
       child: Row(
         children: [
