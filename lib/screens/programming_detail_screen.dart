@@ -1439,7 +1439,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                   backgroundColor: _accent,
                   foregroundColor: Colors.white,
                   disabledBackgroundColor: AppTheme.surfaceSoft,
-                  disabledForegroundColor: AppColors.muted,
+                  disabledForegroundColor: AppTheme.muted,
                   elevation: 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
@@ -1659,7 +1659,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                     child: Column(
                       children: [
                         Text(
-                          'RECORRIDO',
+                          'Recorrido',
                           style: TextStyle(
                             color: _secondaryText,
                             fontSize: 10,
@@ -2033,7 +2033,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                       backgroundColor: _accent,
                       foregroundColor: Colors.white,
                       disabledBackgroundColor: AppTheme.surfaceSoft,
-                      disabledForegroundColor: AppColors.muted,
+                      disabledForegroundColor: AppTheme.muted,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -2043,7 +2043,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                       _starting
                           ? 'Iniciando recorrido…'
                           : _finishing
-                              ? 'FINALIZANDO RECORRIDO...'
+                              ? 'Finalizando recorrido…'
                               : routeFinished
                                   ? 'Recorrido finalizado'
                                   : routeStarted
@@ -2109,7 +2109,7 @@ class _MapControlButton extends StatelessWidget {
           child: SizedBox(
             width: 44,
             height: 44,
-            child: Icon(icon, color: const Color(0xFF1F2937), size: 19),
+            child: Icon(icon, color: AppTheme.text, size: 19),
           ),
         ),
       ),
