@@ -517,10 +517,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String _monthGroupLabel(DateTime? date) {
-    if (date == null) return 'FECHA POR CONFIRMAR';
+    if (date == null) return 'Fecha por confirmar';
     const months = [
-      'ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
-      'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE',
+      'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+      'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
     ];
     return '${months[date.month - 1]} ${date.year}';
   }
