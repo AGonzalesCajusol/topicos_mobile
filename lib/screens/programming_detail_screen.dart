@@ -2373,10 +2373,7 @@ class _DetailError extends StatelessWidget {
             const SizedBox(height: 16),
             TextButton(
               onPressed: onRetry,
-              child: Text(
-                'Volver a intentar',
-                style: TextStyle(color: _accent, fontWeight: FontWeight.w800),
-              ),
+              child: Text('Volver a intentar'),
             ),
           ],
         ),
