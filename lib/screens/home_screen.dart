@@ -1371,26 +1371,45 @@ class _ProgrammingCard extends StatelessWidget {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Icon(Icons.calendar_today_outlined, color: _muted, size: 15),
-                  const SizedBox(width: 7),
                   Expanded(
-                    child: Text(
-                      dateText,
-                      style: TextStyle(
-                        color: _cream,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.calendar_today_outlined, color: _muted, size: 15),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            dateText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: _cream,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  Icon(Icons.schedule_outlined, color: _muted, size: 15),
-                  const SizedBox(width: 6),
-                  Text(
-                    hours,
-                    style: TextStyle(
-                      color: _cream,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Icon(Icons.schedule_outlined, color: _muted, size: 15),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            hours,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: _cream,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
