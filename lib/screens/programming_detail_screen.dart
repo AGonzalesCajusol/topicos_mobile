@@ -1418,7 +1418,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                     ? const SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.onAction),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       )
                     : Icon(Icons.flag_rounded, size: 19),
                 label: Text(
