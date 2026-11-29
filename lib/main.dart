@@ -5,7 +5,11 @@ import 'services/auth_service.dart';
 import 'services/api_service.dart';
 import 'theme/app_theme.dart';
 
-void main() => runApp(const RsuApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppTheme.restoreMode();
+  runApp(const RsuApp());
+}
 
 // ---------- Identidad de la aplicación ----------
 const _officialLogoUrl = 'https://jloenlinea.munijlo.gob.pe/denuncia-consumidor/assets/logo-DBHCGE0v.jpeg';
@@ -49,29 +53,38 @@ class RsuApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'RSU-Project',
-      locale: const Locale('es', 'PE'),
-      theme: AppTheme.light,
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      supportedLocales: const [
-        Locale('es', 'PE'),
-        Locale('es'),
-        Locale('en', 'US'),
-        Locale('en'),
-      ],
-      // Conecta los widgets antiguos que aún usan algunos plugins de Flutter.
-      builder: (context, child) => MaterialUiCompatibilityBridge(
-        child: CupertinoTheme(
-          data: const CupertinoThemeData(
-            brightness: Brightness.light,
-            primaryColor: Color(0xFF218653),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: AppTheme.mode,
+      builder: (context, mode, _) {
+        final brightness = mode == ThemeMode.dark
+            ? Brightness.dark
+            : Brightness.light;
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'RSU-Project',
+          locale: const Locale('es', 'PE'),
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: mode,
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          supportedLocales: const [
+            Locale('es', 'PE'),
+            Locale('es'),
+            Locale('en', 'US'),
+            Locale('en'),
+          ],
+          builder: (context, child) => MaterialUiCompatibilityBridge(
+            child: CupertinoTheme(
+              data: CupertinoThemeData(
+                brightness: brightness,
+                primaryColor: const Color(0xFF218653),
+              ),
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
-          child: child ?? const SizedBox.shrink(),
-        ),
-      ),
-      home: const AuthGate(),
+          home: const AuthGate(),
+        );
+      },
     );
   }
 }
