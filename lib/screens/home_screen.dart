@@ -814,8 +814,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   filteredItems.sort((a, b) {
                     final aMap = Map<String, dynamic>.from(a as Map);
                     final bMap = Map<String, dynamic>.from(b as Map);
-                    final aActive = aMap['route_started'] == true && aMap['route_finished'] != true;
-                    final bActive = bMap['route_started'] == true && bMap['route_finished'] != true;
+                    final aActive = _apiFlag(aMap['route_started']) && !_apiFlag(aMap['route_finished']);
+                    final bActive = _apiFlag(bMap['route_started']) && !_apiFlag(bMap['route_finished']);
                     if (aActive != bActive) return aActive ? -1 : 1;
 
                     final aDate = _programmingDate(aMap['date']) ?? DateTime(2100);
@@ -927,8 +927,8 @@ class _ProgrammingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final people = (item['people'] as List?) ?? [];
     final days = (item['days'] as List?)?.join(' · ') ?? '';
-    final routeStarted = item['route_started'] == true;
-    final routeFinished = item['route_finished'] == true;
+    final routeStarted = _apiFlag(item['route_started']);
+    final routeFinished = _apiFlag(item['route_finished']);
     final status = routeFinished
         ? 'Finalizado'
         : routeStarted
@@ -936,7 +936,7 @@ class _ProgrammingCard extends StatelessWidget {
             : text(item['status'], 'Programado');
     final statusColor = routeFinished || routeStarted ? _green : _pending;
     final ready = _apiFlag(item['can_start_route']);
-    final canFinish = item['can_finish_route'] == true;
+    final canFinish = _apiFlag(item['can_finish_route']);
 
     return Material(
       color: Colors.transparent,
