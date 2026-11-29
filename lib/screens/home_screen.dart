@@ -479,8 +479,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             },
                             style: FilledButton.styleFrom(
                               minimumSize: const Size.fromHeight(50),
-                              backgroundColor: _green,
-                              foregroundColor: Colors.white,
+                              backgroundColor: AppTheme.actionGreen,
+                              foregroundColor: AppTheme.onAction,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
@@ -640,7 +640,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: SwitchListTile(
                     value: mode == ThemeMode.dark,
                     onChanged: AppTheme.setDarkMode,
-                    activeColor: _green,
+                    activeThumbColor: _green,
+                    activeTrackColor: AppTheme.greenSoft,
                     secondary: Icon(
                       mode == ThemeMode.dark
                           ? Icons.dark_mode_rounded
@@ -677,8 +678,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     icon: Icon(CupertinoIcons.square_arrow_right),
                     label: Text('Cerrar sesión'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFB3423D),
-                      side: BorderSide(color: Color(0xFFE9D2D0)),
+                      foregroundColor: AppTheme.danger,
+                      side: BorderSide(
+                        color: AppTheme.danger.withValues(alpha: .38),
+                      ),
                     ),
                   ),
                 ),
