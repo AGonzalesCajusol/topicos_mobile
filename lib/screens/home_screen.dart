@@ -631,12 +631,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
                 const SizedBox(height: 22),
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppTheme.surfaceSoft,
+                Material(
+                  color: AppTheme.surfaceSoft,
+                  shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: _border),
+                    side: BorderSide(color: _border),
                   ),
+                  clipBehavior: Clip.antiAlias,
                   child: SwitchListTile(
                     value: mode == ThemeMode.dark,
                     onChanged: AppTheme.setDarkMode,
