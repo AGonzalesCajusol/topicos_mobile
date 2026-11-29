@@ -555,7 +555,7 @@ class _HomeScreenState extends State<HomeScreen> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      backgroundColor: _surface,
+      backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
@@ -563,8 +563,15 @@ class _HomeScreenState extends State<HomeScreen> {
         final first = _text(widget.employee['first_name'], 'Conductor');
         final last = _text(widget.employee['last_name'], '');
         final fullName = '$first $last'.trim();
-        return SafeArea(
-          child: Padding(
+        return ValueListenableBuilder<ThemeMode>(
+          valueListenable: AppTheme.mode,
+          builder: (context, mode, _) => Container(
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+            ),
+            child: SafeArea(
+              child: Padding(
             padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -619,41 +626,37 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
                 const SizedBox(height: 22),
-                ValueListenableBuilder<ThemeMode>(
-                  valueListenable: AppTheme.mode,
-                  builder: (context, mode, _) {
-                    final darkEnabled = mode == ThemeMode.dark;
-                    return Container(
-                      decoration: BoxDecoration(
-                        color: AppTheme.surfaceSoft,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: _border),
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceSoft,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: _border),
+                  ),
+                  child: SwitchListTile(
+                    value: mode == ThemeMode.dark,
+                    onChanged: AppTheme.setDarkMode,
+                    activeColor: _green,
+                    secondary: Icon(
+                      mode == ThemeMode.dark
+                          ? Icons.dark_mode_rounded
+                          : Icons.light_mode_rounded,
+                      color: _green,
+                    ),
+                    title: Text(
+                      'Modo oscuro',
+                      style: TextStyle(
+                        color: _cream,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
                       ),
-                      child: SwitchListTile(
-                        value: darkEnabled,
-                        onChanged: AppTheme.setDarkMode,
-                        activeColor: _green,
-                        secondary: Icon(
-                          darkEnabled ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-                          color: _green,
-                        ),
-                        title: Text(
-                          'Modo oscuro',
-                          style: TextStyle(
-                            color: _cream,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        subtitle: Text(
-                          darkEnabled
-                              ? 'Apariencia oscura activada'
-                              : 'Apariencia clara activada',
-                          style: TextStyle(color: _muted, fontSize: 11),
-                        ),
-                      ),
-                    );
-                  },
+                    ),
+                    subtitle: Text(
+                      mode == ThemeMode.dark
+                          ? 'Apariencia oscura activada'
+                          : 'Apariencia clara activada',
+                      style: TextStyle(color: _muted, fontSize: 11),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 SizedBox(
@@ -675,6 +678,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ],
+            ),
+          ),
+              ),
             ),
           ),
         );
@@ -1242,7 +1248,7 @@ class _DateGroupHeader extends StatelessWidget {
         Container(
           width: 7,
           height: 7,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: _green,
             shape: BoxShape.circle,
           ),
@@ -1514,7 +1520,8 @@ class _ProgrammingCard extends StatelessWidget {
                         ? 0
                         : ((num.tryParse(item['present_count']?.toString() ?? '') ?? 0) /
                                 people.length)
-                            .clamp(0.0, 1.0),
+                            .clamp(0.0, 1.0)
+                            .toDouble(),
                     backgroundColor: AppTheme.surfaceSoft,
                     valueColor: AlwaysStoppedAnimation<Color>(_green),
                   ),
