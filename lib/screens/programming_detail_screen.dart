@@ -923,13 +923,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
           color: color,
           shape: BoxShape.circle,
           border: Border.all(color: AppTheme.surface, width: 3),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: .24),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
+
         ),
         child: Icon(icon, color: Colors.white, size: size * .48),
       );
@@ -981,10 +975,10 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
           decoration: BoxDecoration(
-            color: featured ? const Color(0xFF10251A) : AppTheme.surfaceSoft,
-            borderRadius: BorderRadius.circular(18),
+            color: featured ? AppTheme.greenSoft : AppTheme.surfaceSoft,
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: featured ? const Color(0xFF245638) : _panelBorder,
+              color: featured ? AppTheme.green.withValues(alpha: .28) : _panelBorder,
             ),
           ),
           child: Column(
@@ -993,7 +987,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
               Row(
                 children: [
                   Icon(icon, size: 14,
-                    color: featured ? const Color(0xFF86EFAC) : _secondaryText),
+                    color: featured ? _accent : _secondaryText),
                   const SizedBox(width: 5),
                   Expanded(
                     child: Text(
@@ -1001,7 +995,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: featured ? const Color(0xFFBBF7D0) : _secondaryText,
+                        color: featured ? _accent : _secondaryText,
                         fontSize: 9,
                         fontWeight: FontWeight.w800,
                         letterSpacing: .4,
@@ -1017,7 +1011,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                 child: Text(
                   value,
                   style: TextStyle(
-                    color: featured ? Colors.white : _primaryText,
+                    color: _primaryText,
                     fontSize: 19,
                     fontWeight: FontWeight.w900,
                   ),
@@ -1048,7 +1042,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                   color: AppTheme.greenSoft,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(Icons.route_rounded, color: Color(0xFF15803D), size: 22),
+                child: Icon(Icons.route_rounded, color: _accent, size: 22),
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -1086,15 +1080,13 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                       width: 7,
                       height: 7,
                       decoration: BoxDecoration(
-                        color: routeFinished
-                            ? const Color(0xFF64748B)
-                            : const Color(0xFF16A34A),
+                        color: routeFinished ? _secondaryText : _accent,
                         shape: BoxShape.circle,
                       ),
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      routeFinished ? 'FINALIZADO' : 'EN VIVO',
+                      routeFinished ? 'Finalizado' : 'En vivo',
                       style: TextStyle(
                         color: routeFinished
                             ? const Color(0xFF475569)
@@ -1192,13 +1184,13 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                                   height: 54,
                                   child: Container(
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF2563EB).withValues(alpha: .14),
+                                      color: _accent.withValues(alpha: .16),
                                       shape: BoxShape.circle,
                                     ),
                                     padding: const EdgeInsets.all(7),
                                     child: Container(
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF2563EB),
+                                        color: _accent,
                                         shape: BoxShape.circle,
                                         border: Border.all(color: AppTheme.surface, width: 3),
                                         boxShadow: [
@@ -1223,29 +1215,23 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: .96),
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: .10),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
+                              color: AppTheme.surface.withValues(alpha: .96),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppTheme.border),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
                                   routeFinished ? Icons.flag_rounded : Icons.navigation_rounded,
-                                  color: const Color(0xFF15803D),
+                                  color: _accent,
                                   size: 15,
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
                                   routeFinished ? 'Ruta realizada' : 'Vehículo en seguimiento',
                                   style: TextStyle(
-                                    color: Color(0xFF17211B),
+                                    color: AppTheme.text,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -1290,11 +1276,11 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: .94),
+                              color: AppTheme.surface.withValues(alpha: .94),
                               borderRadius: BorderRadius.circular(5),
                             ),
                             child: Text('© OpenStreetMap contributors',
-                              style: TextStyle(color: Color(0xFF333333), fontSize: 9)),
+                              style: TextStyle(color: AppTheme.text, fontSize: 9)),
                           ),
                         ),
                       ],
@@ -1382,8 +1368,8 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                 style: TextStyle(
                   color: _locationSyncMessage!.contains('No se pudo') ||
                           _locationSyncMessage!.contains('descartó')
-                      ? const Color(0xFF9A3412)
-                      : const Color(0xFF166534),
+                      ? AppTheme.danger
+                      : _accent,
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
                 ),
@@ -1421,7 +1407,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                     ? const SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.onAction),
                       )
                     : Icon(Icons.flag_rounded, size: 19),
                 label: Text(
@@ -1429,8 +1415,8 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _accent,
-                  foregroundColor: Colors.white,
+                  backgroundColor: AppTheme.actionGreen,
+                  foregroundColor: AppTheme.onAction,
                   disabledBackgroundColor: AppTheme.surfaceSoft,
                   disabledForegroundColor: AppTheme.muted,
                   elevation: 0,
@@ -1844,7 +1830,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                           Text(
                             _locationError!,
                             style: TextStyle(
-                              color: Color(0xFFB45309),
+                              color: AppTheme.danger,
                               fontSize: 12,
                             ),
                           ),
@@ -2023,8 +2009,8 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                             ? (canFinish ? _finishRoute : null)
                             : (canStart ? () => _startRoute(data) : null),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _accent,
-                      foregroundColor: Colors.white,
+                      backgroundColor: AppTheme.actionGreen,
+                      foregroundColor: AppTheme.onAction,
                       disabledBackgroundColor: AppTheme.surfaceSoft,
                       disabledForegroundColor: AppTheme.muted,
                       elevation: 0,
