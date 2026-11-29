@@ -638,30 +638,53 @@ class _HomeScreenState extends State<HomeScreen> {
                     side: BorderSide(color: _border),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: SwitchListTile(
-                    value: mode == ThemeMode.dark,
-                    onChanged: AppTheme.setDarkMode,
-                    activeThumbColor: _green,
-                    activeTrackColor: AppTheme.greenSoft,
-                    secondary: Icon(
-                      mode == ThemeMode.dark
-                          ? Icons.dark_mode_rounded
-                          : Icons.light_mode_rounded,
-                      color: _green,
-                    ),
-                    title: Text(
-                      'Modo oscuro',
-                      style: TextStyle(
-                        color: _cream,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    subtitle: Text(
-                      mode == ThemeMode.dark
-                          ? 'Apariencia oscura activada'
-                          : 'Apariencia clara activada',
-                      style: TextStyle(color: _muted, fontSize: 11),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
+                    child: Row(
+                      children: [
+                        Icon(
+                          mode == ThemeMode.dark
+                              ? Icons.dark_mode_rounded
+                              : Icons.light_mode_rounded,
+                          color: _green,
+                          size: 21,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Modo oscuro',
+                                style: TextStyle(
+                                  inherit: true,
+                                  color: _cream,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                mode == ThemeMode.dark
+                                    ? 'Apariencia oscura activada'
+                                    : 'Apariencia clara activada',
+                                style: TextStyle(
+                                  inherit: true,
+                                  color: _muted,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: mode == ThemeMode.dark,
+                          onChanged: AppTheme.setDarkMode,
+                          activeThumbColor: _green,
+                          activeTrackColor: AppTheme.greenSoft,
+                        ),
+                      ],
                     ),
                   ),
                 ),
