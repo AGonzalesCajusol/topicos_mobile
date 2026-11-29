@@ -401,7 +401,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           (effectiveDate == null || effectiveDate != today)) return false;
                       if (_timeFilter == 'Próximos' &&
                           !routeStarted &&
-                          (effectiveDate == null || effectiveDate.isBefore(today))) return false;
+                          effectiveDate != null &&
+                          effectiveDate.isBefore(today)) return false;
                       if (_timeFilter == 'Anteriores' &&
                           (effectiveDate == null || !effectiveDate.isBefore(today))) return false;
                     }
