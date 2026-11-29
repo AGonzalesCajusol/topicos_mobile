@@ -41,42 +41,48 @@ class RsuApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: AppTheme.mode,
-      builder: (context, mode, _) {
-        final brightness = mode == ThemeMode.dark
-            ? Brightness.dark
-            : Brightness.light;
+    // MaterialApp must remain mounted: rebuilding it on each theme toggle
+    // recreates the Navigator and can duplicate GlobalKeys in active routes.
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'RSU-Project',
+      locale: const Locale('es', 'PE'),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: AppTheme.mode.value,
+      themeAnimationDuration: Duration.zero,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [
+        Locale('es', 'PE'),
+        Locale('es'),
+        Locale('en', 'US'),
+        Locale('en'),
+      ],
+      builder: (context, child) => MaterialUiCompatibilityBridge(
+        child: ValueListenableBuilder<ThemeMode>(
+          valueListenable: AppTheme.mode,
+          builder: (context, mode, _) {
+            final brightness = mode == ThemeMode.dark
+                ? Brightness.dark
+                : Brightness.light;
 
-        return MaterialApp(
-          debugShowCheckedModeBanner: false,
-          title: 'RSU-Project',
-          locale: const Locale('es', 'PE'),
-          theme: AppTheme.light,
-          darkTheme: AppTheme.dark,
-          themeMode: mode,
-          // Avoid interpolating incompatible TextStyle inherit values while
-          // switching between the light and dark ThemeData instances.
-          themeAnimationDuration: Duration.zero,
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          supportedLocales: const [
-            Locale('es', 'PE'),
-            Locale('es'),
-            Locale('en', 'US'),
-            Locale('en'),
-          ],
-          builder: (context, child) => MaterialUiCompatibilityBridge(
-            child: CupertinoTheme(
+            return CupertinoTheme(
               data: CupertinoThemeData(
                 brightness: brightness,
-                primaryColor: AppTheme.green,
+                primaryColor: mode == ThemeMode.dark
+                    ? AppColors.darkGreenAccent
+                    : AppColors.green,
               ),
-              child: child ?? const SizedBox.shrink(),
-            ),
-          ),
-          home: const AuthGate(),
-        );
-      },
+              child: AnimatedTheme(
+                data: mode == ThemeMode.dark ? AppTheme.dark : AppTheme.light,
+                duration: Duration.zero,
+                child: child ?? const SizedBox.shrink(),
+              ),
+            );
+          },
+        ),
+      ),
+      home: const AuthGate(),
     );
   }
 }
