@@ -963,7 +963,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                   onPressed: () {
                                     setState(() {
                                       _visibleCount = (_visibleCount + _pageSize)
-                                          .clamp(0, filteredItems.length);
+                                          .clamp(0, filteredItems.length)
+                                          .toInt();
                                     });
                                   },
                                   icon: const Icon(Icons.expand_more_rounded, size: 19),
