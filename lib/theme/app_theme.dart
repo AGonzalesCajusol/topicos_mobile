@@ -52,6 +52,8 @@ abstract final class AppTheme {
   static Color get onAction => Colors.white;
   static Color get danger =>
       isDark ? AppColors.darkDanger : const Color(0xFFB3423D);
+  static Color get warning =>
+      isDark ? const Color(0xFFFFC56D) : const Color(0xFFD98B24);
   static Color get greenSoft =>
       isDark ? AppColors.darkGreenSoft : AppColors.greenSoft;
 
