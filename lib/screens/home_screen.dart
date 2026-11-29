@@ -83,6 +83,11 @@ DateTime? _effectiveProgrammingDate(
   Map<dynamic, dynamic> item, {
   DateTime? referenceDate,
 }) {
+  // La fecha principal identifica la programación; no debe ser reemplazada
+  // por una fecha posterior solo porque también tenga días recurrentes.
+  final mainDate = _programmingDate(item['date']);
+  if (mainDate != null) return mainDate;
+
   final dates = _programmingDates(item);
   if (dates.isEmpty) return null;
   final now = DateTime.now();
