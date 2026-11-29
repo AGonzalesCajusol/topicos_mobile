@@ -1414,13 +1414,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
         decoration: BoxDecoration(
           color: _panel,
           border: Border(top: BorderSide(color: _panelBorder)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: .045),
-              blurRadius: 18,
-              offset: const Offset(0, -5),
-            ),
-          ],
+
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1438,8 +1432,8 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                       )
                     : Icon(Icons.flag_rounded, size: 19),
                 label: Text(
-                  _finishing ? 'FINALIZANDO RECORRIDO…' : 'FINALIZAR RECORRIDO',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: .35),
+                  _finishing ? 'Finalizando recorrido…' : 'Finalizar recorrido',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _accent,
@@ -1447,7 +1441,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                   disabledBackgroundColor: AppTheme.surfaceSoft,
                   disabledForegroundColor: AppColors.muted,
                   elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ),
@@ -1669,8 +1663,8 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                           style: TextStyle(
                             color: _secondaryText,
                             fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: .6,
                           ),
                         ),
                         SizedBox(height: 2),
@@ -1678,9 +1672,9 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                           'Detalle de programación',
                           style: TextStyle(
                             color: _primaryText,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.3,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.2,
                           ),
                         ),
                       ],
@@ -1771,7 +1765,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                     onRefresh: _refreshDetail,
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 26),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
                       children: [
                         Row(
                           children: [
@@ -1905,7 +1899,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
             },
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
               children: [
                 _DateTile(date: _formattedDate(data['date'])),
                 const SizedBox(height: 12),
@@ -2042,25 +2036,24 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                       disabledForegroundColor: AppColors.muted,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                     child: Text(
                       _starting
-                          ? 'INICIANDO RECORRIDO...'
+                          ? 'Iniciando recorrido…'
                           : _finishing
                               ? 'FINALIZANDO RECORRIDO...'
                               : routeFinished
-                                  ? 'RECORRIDO FINALIZADO'
+                                  ? 'Recorrido finalizado'
                                   : routeStarted
-                                      ? 'FINALIZAR RECORRIDO'
+                                      ? 'Finalizar recorrido'
                                       : canStart
-                                          ? 'INICIAR RECORRIDO'
-                                          : 'INICIO NO DISPONIBLE',
+                                          ? 'Iniciar recorrido'
+                                          : 'Inicio no disponible',
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: .3,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -2103,12 +2096,13 @@ class _MapControlButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppTheme.surface.withValues(alpha: .97),
-      elevation: 3,
+      elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: AppTheme.border),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(12),
         onTap: onPressed,
         child: Tooltip(
           message: tooltip,
@@ -2131,23 +2125,22 @@ class _DateTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
       decoration: BoxDecoration(
-        color: _panel,
-        border: Border.all(color: _panelBorder),
-        borderRadius: BorderRadius.circular(14),
+        color: AppTheme.surfaceSoft,
+        borderRadius: BorderRadius.circular(11),
       ),
       child: Row(
         children: [
-          Icon(Icons.calendar_month_rounded, color: _accent, size: 23),
-          const SizedBox(width: 12),
+          Icon(Icons.calendar_today_outlined, color: _secondaryText, size: 18),
+          const SizedBox(width: 9),
           Expanded(
             child: Text(
               date,
               style: TextStyle(
                 color: _primaryText,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -2170,33 +2163,32 @@ class _StatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = complete ? _success : _pending;
+    final color = complete ? _success : _secondaryText;
     final message = complete
-        ? 'El equipo está completo'
-        : 'Hay personal pendiente de asistencia';
+        ? 'Todo el personal registró su asistencia'
+        : 'Personal pendiente de asistencia';
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: .12),
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: color.withValues(alpha: .28)),
+        color: complete ? AppTheme.greenSoft : AppTheme.surfaceSoft,
+        borderRadius: BorderRadius.circular(11),
       ),
       child: Row(
         children: [
           Icon(
-            complete ? Icons.check_circle_rounded : Icons.info_rounded,
+            complete ? Icons.check_circle_outline_rounded : Icons.schedule_outlined,
             color: color,
-            size: 24,
+            size: 19,
           ),
-          const SizedBox(width: 11),
+          const SizedBox(width: 9),
           Expanded(
             child: Text(
               message,
               style: TextStyle(
                 color: color,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -2205,7 +2197,7 @@ class _StatusBanner extends StatelessWidget {
             style: TextStyle(
               color: color,
               fontSize: 12,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -2222,11 +2214,11 @@ class _DetailPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
       decoration: BoxDecoration(
         color: _panel,
         border: Border.all(color: _panelBorder),
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(children: children),
     );
@@ -2247,14 +2239,14 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: _accent, size: 22),
-          const SizedBox(width: 12),
+          Icon(icon, color: _secondaryText, size: 18),
+          const SizedBox(width: 10),
           SizedBox(
-            width: 82,
+            width: 78,
             child: Text(
               label,
               style: TextStyle(color: _secondaryText, fontSize: 12),
@@ -2266,8 +2258,8 @@ class _InfoRow extends StatelessWidget {
               style: TextStyle(
                 color: _primaryText,
                 fontSize: 13,
-                height: 1.4,
-                fontWeight: FontWeight.w700,
+                height: 1.35,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -2296,15 +2288,15 @@ class _PersonAttendanceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = attended ? _success : _pending;
+    final statusColor = attended ? _success : _secondaryText;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 9),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
           Icon(
-            isDriver ? Icons.badge_rounded : Icons.person_rounded,
+            isDriver ? Icons.badge_outlined : Icons.person_outline_rounded,
             color: _secondaryText,
-            size: 20,
+            size: 19,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -2316,7 +2308,7 @@ class _PersonAttendanceRow extends StatelessWidget {
                   style: TextStyle(
                     color: _primaryText,
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -2328,9 +2320,9 @@ class _PersonAttendanceRow extends StatelessWidget {
             ),
           ),
           Icon(
-            attended ? Icons.check_circle_rounded : Icons.schedule_rounded,
+            attended ? Icons.check_circle_outline_rounded : Icons.schedule_outlined,
             color: statusColor,
-            size: 17,
+            size: 16,
           ),
           const SizedBox(width: 6),
           Column(
@@ -2341,7 +2333,7 @@ class _PersonAttendanceRow extends StatelessWidget {
                 style: TextStyle(
                   color: statusColor,
                   fontSize: 11,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               if (time != null && time!.isNotEmpty)
