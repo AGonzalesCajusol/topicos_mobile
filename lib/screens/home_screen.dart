@@ -13,6 +13,9 @@ const _muted = AppColors.muted;
 const _green = AppColors.green;
 const _pending = AppColors.muted;
 
+bool _apiFlag(dynamic value) =>
+    value == true || value == 1 || value?.toString().toLowerCase() == 'true';
+
 
 DateTime? _programmingDate(dynamic raw) {
   if (raw == null) return null;
@@ -21,7 +24,7 @@ DateTime? _programmingDate(dynamic raw) {
   final iso = DateTime.tryParse(value);
   if (iso != null) return DateTime(iso.year, iso.month, iso.day);
 
-  final match = RegExp(r'^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})').firstMatch(value);
+  final match = RegExp(r'^(\d{1,2})[/-](\d{1,2})[/-](\d{4})').firstMatch(value);
   if (match != null) {
     final first = int.parse(match.group(1)!);
     final second = int.parse(match.group(2)!);
@@ -34,7 +37,7 @@ DateTime? _programmingDate(dynamic raw) {
 
 int _programmingMinutes(dynamic raw) {
   if (raw == null) return 0;
-  final match = RegExp(r'(\\d{1,2}):(\\d{2})').firstMatch(raw.toString());
+  final match = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(raw.toString());
   if (match == null) return 0;
   return int.parse(match.group(1)!) * 60 + int.parse(match.group(2)!);
 }
@@ -57,7 +60,6 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _todayOnly = true;
   String _routeFilter = 'Todos';
   DateTimeRange? _dateRange;
-  String _datePreset = 'Todos';
   late Future<Map<String, dynamic>> _programmingFuture;
   bool _loggingOut = false;
 
@@ -79,78 +81,361 @@ class _HomeScreenState extends State<HomeScreen> {
       _todayOnly = today;
       _routeFilter = 'Todos';
       _dateRange = null;
-      _datePreset = 'Todos';
       _loadProgramaciones();
     });
   }
 
-  void _setDatePreset(String preset) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    DateTimeRange? range;
-    switch (preset) {
-      case 'Hoy':
-        range = DateTimeRange(start: today, end: today);
-        break;
-      case '7 días':
-        range = DateTimeRange(start: today, end: today.add(const Duration(days: 6)));
-        break;
-      case 'Este mes':
-        final lastDay = DateTime(now.year, now.month + 1, 0);
-        range = DateTimeRange(start: today, end: lastDay);
-        break;
-      case 'Todos':
-        range = null;
-        break;
-    }
-    setState(() {
-      _dateRange = range;
-      _datePreset = preset;
-    });
-  }
-
-  Future<void> _pickDateRange() async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final initial = _dateRange ??
-        DateTimeRange(start: today, end: today.add(const Duration(days: 6)));
-    final picked = await showDateRangePicker(
+  Future<void> _showFiltersSheet() async {
+    await showModalBottomSheet<void>(
       context: context,
-      locale: const Locale('es', 'PE'),
-      firstDate: DateTime(now.year - 3),
-      lastDate: DateTime(now.year + 5),
-      initialDateRange: initial,
-      helpText: 'Selecciona el periodo',
-      cancelText: 'Cancelar',
-      confirmText: 'Aplicar',
-      saveText: 'Aplicar',
-      fieldStartHintText: 'Desde',
-      fieldEndHintText: 'Hasta',
-      builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          colorScheme: Theme.of(context).colorScheme.copyWith(
-            primary: _green,
-            onPrimary: Colors.white,
-            surface: _surface,
-          ),
-          datePickerTheme: DatePickerThemeData(
-            rangeSelectionBackgroundColor: _green.withValues(alpha: .16),
-            rangePickerBackgroundColor: _surface,
-            todayForegroundColor: WidgetStatePropertyAll(_green),
-            todayBackgroundColor: WidgetStatePropertyAll(_green.withValues(alpha: .10)),
-          ),
-        ),
-        child: child!,
-      ),
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        DateTime? from = _dateRange?.start;
+        DateTime? to = _dateRange?.end;
+        String status = _routeFilter;
+
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final now = DateTime.now();
+            final today = DateTime(now.year, now.month, now.day);
+
+            Future<void> pickDate({required bool isStart}) async {
+              final selected = await showDatePicker(
+                context: context,
+                locale: const Locale('es', 'PE'),
+                initialDate: (isStart ? from : to) ?? today,
+                firstDate: DateTime(now.year - 5),
+                lastDate: DateTime(now.year + 5),
+                helpText: isStart ? 'Selecciona la fecha inicial' : 'Selecciona la fecha final',
+                cancelText: 'Cancelar',
+                confirmText: 'Aceptar',
+                builder: (pickerContext, child) => Theme(
+                  data: Theme.of(pickerContext).copyWith(
+                    colorScheme: Theme.of(pickerContext).colorScheme.copyWith(
+                      primary: _green,
+                      onPrimary: Colors.white,
+                    ),
+                  ),
+                  child: child!,
+                ),
+              );
+              if (selected == null) return;
+              final date = DateTime(selected.year, selected.month, selected.day);
+              setSheetState(() {
+                if (isStart) {
+                  from = date;
+                  if (to == null || to!.isBefore(date)) to = date;
+                } else {
+                  to = date;
+                  if (from == null || from!.isAfter(date)) from = date;
+                }
+              });
+            }
+
+            void choosePreset(String preset) {
+              setSheetState(() {
+                if (preset == 'Sin filtro') {
+                  from = null;
+                  to = null;
+                  return;
+                }
+                if (preset == 'Hoy') {
+                  from = today;
+                  to = today;
+                  return;
+                }
+                if (preset == '7 días') {
+                  from = today;
+                  to = today.add(const Duration(days: 6));
+                  return;
+                }
+                if (preset == 'Este mes') {
+                  from = DateTime(now.year, now.month, 1);
+                  to = DateTime(now.year, now.month + 1, 0);
+                }
+              });
+            }
+
+            bool presetSelected(String preset) {
+              if (preset == 'Sin filtro') return from == null && to == null;
+              if (from == null || to == null) return false;
+              if (preset == 'Hoy') return from == today && to == today;
+              if (preset == '7 días') {
+                return from == today && to == today.add(const Duration(days: 6));
+              }
+              if (preset == 'Este mes') {
+                return from == DateTime(now.year, now.month, 1) &&
+                    to == DateTime(now.year, now.month + 1, 0);
+              }
+              return false;
+            }
+
+            Widget dateField({required bool isStart}) {
+              final value = isStart ? from : to;
+              return Expanded(
+                child: Material(
+                  color: const Color(0xFFF5F7F5),
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => pickDate(isStart: isStart),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+                      child: Row(
+                        children: [
+                          Icon(
+                            isStart ? Icons.event_available_rounded : Icons.event_rounded,
+                            color: _green,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isStart ? 'DESDE' : 'HASTA',
+                                  style: const TextStyle(
+                                    color: _muted,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: .8,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  value == null ? 'Elegir fecha' : _formatDate(value),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: _cream,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            Widget presetChip(String label) {
+              final selected = presetSelected(label);
+              return ChoiceChip(
+                label: Text(label),
+                selected: selected,
+                showCheckmark: false,
+                onSelected: (_) => choosePreset(label),
+                backgroundColor: const Color(0xFFF5F7F5),
+                selectedColor: const Color(0xFFE5F2E9),
+                side: BorderSide(color: selected ? _green : _border),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                labelStyle: TextStyle(
+                  color: selected ? _green : _cream,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              );
+            }
+
+            return Container(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * .86,
+              ),
+              decoration: const BoxDecoration(
+                color: _surface,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: _border,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Filtrar recorridos',
+                                style: TextStyle(
+                                  color: _cream,
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -.4,
+                                ),
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                'Elige un periodo y el estado que deseas consultar.',
+                                style: TextStyle(color: _muted, fontSize: 12),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Cerrar',
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                          icon: const Icon(Icons.close_rounded, color: _muted),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 22),
+                    const Text(
+                      'FECHA DEL RECORRIDO',
+                      style: TextStyle(
+                        color: _cream,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: .8,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 7,
+                      runSpacing: 2,
+                      children: [
+                        presetChip('Sin filtro'),
+                        presetChip('Hoy'),
+                        presetChip('7 días'),
+                        presetChip('Este mes'),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        dateField(isStart: true),
+                        const SizedBox(width: 10),
+                        dateField(isStart: false),
+                      ],
+                    ),
+                    const SizedBox(height: 23),
+                    const Text(
+                      'ESTADO DEL RECORRIDO',
+                      style: TextStyle(
+                        color: _cream,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: .8,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 7,
+                      runSpacing: 2,
+                      children: [
+                        for (final option in const ['Todos', 'Pendientes', 'En curso', 'Finalizados'])
+                          ChoiceChip(
+                            label: Text(option),
+                            selected: status == option,
+                            showCheckmark: false,
+                            onSelected: (_) => setSheetState(() => status = option),
+                            backgroundColor: const Color(0xFFF5F7F5),
+                            selectedColor: const Color(0xFFE5F2E9),
+                            side: BorderSide(color: status == option ? _green : _border),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            labelStyle: TextStyle(
+                              color: status == option ? _green : _cream,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () {
+                              Navigator.of(sheetContext).pop();
+                              if (!mounted) return;
+                              setState(() {
+                                _dateRange = null;
+                                _routeFilter = 'Todos';
+                              });
+                            },
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(50),
+                              foregroundColor: _cream,
+                              side: const BorderSide(color: _border),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: const Text('Limpiar'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          flex: 2,
+                          child: FilledButton.icon(
+                            onPressed: () {
+                              DateTimeRange? appliedRange;
+                              if (from != null || to != null) {
+                                final first = from ?? to!;
+                                final last = to ?? from!;
+                                appliedRange = DateTimeRange(
+                                  start: first.isBefore(last) ? first : last,
+                                  end: first.isBefore(last) ? last : first,
+                                );
+                              }
+                              Navigator.of(sheetContext).pop();
+                              if (!mounted) return;
+                              setState(() {
+                                _dateRange = appliedRange;
+                                _routeFilter = status;
+                              });
+                            },
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(50),
+                              backgroundColor: _green,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            icon: const Icon(Icons.filter_alt_rounded, size: 18),
+                            label: const Text(
+                              'Aplicar filtros',
+                              style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
-    if (picked == null || !mounted) return;
-    setState(() {
-      _dateRange = DateTimeRange(
-        start: DateTime(picked.start.year, picked.start.month, picked.start.day),
-        end: DateTime(picked.end.year, picked.end.month, picked.end.day),
-      );
-      _datePreset = 'Personalizado';
-    });
   }
 
   String _formatDate(DateTime date) {
@@ -349,6 +634,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
+              if (_todayOnly)
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(22, 4, 22, 18),
                 sliver: SliverToBoxAdapter(
@@ -377,120 +663,69 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               if (!_todayOnly)
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
                   sliver: SliverToBoxAdapter(
                     child: Container(
-                      padding: const EdgeInsets.all(15),
+                      padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
                       decoration: BoxDecoration(
                         color: _surface,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(18),
                         border: Border.all(color: _border),
-                        boxShadow: const [
-                          BoxShadow(color: Color(0x07000000), blurRadius: 14, offset: Offset(0, 4)),
-                        ],
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  color: _green.withValues(alpha: .10),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Icon(Icons.calendar_month_rounded, color: _green, size: 21),
-                              ),
-                              const SizedBox(width: 11),
-                              const Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('Filtrar por fecha', style: TextStyle(color: _cream, fontSize: 14, fontWeight: FontWeight.w800)),
-                                    SizedBox(height: 2),
-                                    Text('Encuentra recorridos en un periodo', style: TextStyle(color: _muted, fontSize: 11)),
-                                  ],
-                                ),
-                              ),
-                              if (_dateRange != null)
-                                IconButton(
-                                  tooltip: 'Quitar fechas',
-                                  visualDensity: VisualDensity.compact,
-                                  onPressed: () => _setDatePreset('Todos'),
-                                  icon: const Icon(Icons.close_rounded, color: _muted, size: 19),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 13),
-                          Material(
-                            color: const Color(0xFFF4F7F4),
-                            borderRadius: BorderRadius.circular(13),
-                            child: InkWell(
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEAF3ED),
                               borderRadius: BorderRadius.circular(13),
-                              onTap: _pickDateRange,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
-                                child: Row(
-                                  children: [
-                                    const Icon(Icons.date_range_rounded, color: _green, size: 20),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            _dateRange == null
-                                                ? 'Todas las fechas'
-                                                : '${_formatDate(_dateRange!.start)} – ${_formatDate(_dateRange!.end)}',
-                                            style: const TextStyle(color: _cream, fontSize: 13, fontWeight: FontWeight.w800),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          const Text('Toca para abrir el calendario', style: TextStyle(color: _muted, fontSize: 10)),
-                                        ],
-                                      ),
-                                    ),
-                                    const Icon(Icons.edit_calendar_rounded, color: _green, size: 19),
-                                  ],
+                            ),
+                            child: const Icon(Icons.tune_rounded, color: _green, size: 22),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Tus filtros',
+                                  style: TextStyle(
+                                    color: _cream,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  '${_dateRange == null ? 'Todas las fechas' : '${_formatDate(_dateRange!.start)} – ${_formatDate(_dateRange!.end)}'} · $_routeFilter',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: _muted, fontSize: 10),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton.icon(
+                            onPressed: _showFiltersSheet,
+                            icon: const Icon(Icons.filter_list_rounded, size: 17),
+                            label: Text(
+                              (_dateRange != null || _routeFilter != 'Todos')
+                                  ? 'Editar'
+                                  : 'Filtrar',
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: _green,
+                              side: const BorderSide(color: _green),
+                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                for (final preset in const ['Todos', 'Hoy', '7 días', 'Este mes', 'Personalizado']) ...[
-                                  _FilterButton(
-                                    label: preset == 'Personalizado' ? 'Elegir fechas' : preset,
-                                    selected: _datePreset == preset,
-                                    onTap: preset == 'Personalizado' ? _pickDateRange : () => _setDatePreset(preset),
-                                  ),
-                                  const SizedBox(width: 7),
-                                ],
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 13),
-                          const Divider(height: 1, color: _border),
-                          const SizedBox(height: 11),
-                          const Text('ESTADO DEL RECORRIDO', style: TextStyle(color: _muted, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .8)),
-                          const SizedBox(height: 9),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                for (final filter in const ['Todos', 'Pendientes', 'En curso', 'Finalizados']) ...[
-                                  _FilterButton(
-                                    label: filter,
-                                    selected: _routeFilter == filter,
-                                    onTap: () => _changeRouteFilter(filter),
-                                  ),
-                                  const SizedBox(width: 7),
-                                ],
-                              ],
+                              textStyle: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                         ],
@@ -535,8 +770,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   final today = DateTime(now.year, now.month, now.day);
                   final filteredItems = items.where((raw) {
                     if (raw is! Map) return false;
-                    final routeStarted = raw['route_started'] == true;
-                    final routeFinished = raw['route_finished'] == true;
+                    final routeStarted = _apiFlag(raw['route_started']);
+                    final routeFinished = _apiFlag(raw['route_finished']);
                     final date = _programmingDate(raw['date']);
                     final effectiveDate = date ?? _programmingDate(
                       (raw['days'] as List?)?.isNotEmpty == true
@@ -675,38 +910,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _FilterButton extends StatelessWidget {
-  const _FilterButton({required this.label, required this.selected, required this.onTap});
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? _green : const Color(0xFFF0F3F0),
-      borderRadius: BorderRadius.circular(15),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: selected ? _green : _border),
-          ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: selected ? Colors.white : _cream, fontSize: 13, fontWeight: FontWeight.w700),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ProgrammingCard extends StatelessWidget {
   const _ProgrammingCard({
     required this.item,
@@ -732,7 +935,7 @@ class _ProgrammingCard extends StatelessWidget {
             ? 'Iniciado'
             : text(item['status'], 'Programado');
     final statusColor = routeFinished || routeStarted ? _green : _pending;
-    final ready = item['can_start_route'] == true;
+    final ready = _apiFlag(item['can_start_route']);
     final canFinish = item['can_finish_route'] == true;
 
     return Material(
@@ -828,7 +1031,7 @@ class _ProgrammingCard extends StatelessWidget {
                 const SizedBox(height: 9),
                 ...people.map((raw) {
                   final person = Map<String, dynamic>.from(raw as Map);
-                  final attended = person['attended'] == true;
+                  final attended = _apiFlag(person['attended']);
                   final role = person['role'] == 'driver' ? 'Conductor' : 'Ayudante';
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 5),
