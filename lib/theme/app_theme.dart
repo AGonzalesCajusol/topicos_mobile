@@ -297,6 +297,9 @@ abstract final class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(11),
           ),
+          // Match the dark theme so OutlinedButton never interpolates
+          // between the inherited labelLarge style and this explicit style.
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
       dialogTheme: DialogThemeData(
