@@ -1168,10 +1168,23 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                             },
                           ),
                           children: [
-                            TileLayer(
-                              urlTemplate: _mapTileUrl,
-                              userAgentPackageName: 'com.example.doctor',
-                              maxNativeZoom: 19,
+                            ColorFiltered(
+                              colorFilter: AppTheme.isDark
+                                  ? const ColorFilter.matrix([
+                                      -0.14882, -0.50064, -0.05054, 0, 220,
+                                      -0.14882, -0.50064, -0.05054, 0, 220,
+                                      -0.14882, -0.50064, -0.05054, 0, 220,
+                                      0, 0, 0, 1, 0,
+                                    ])
+                                  : const ColorFilter.mode(
+                                      Colors.transparent,
+                                      BlendMode.dst,
+                                    ),
+                              child: TileLayer(
+                                urlTemplate: _mapTileUrl,
+                                userAgentPackageName: 'com.example.doctor',
+                                maxNativeZoom: 19,
+                              ),
                             ),
                             if (polylines.isNotEmpty)
                               PolylineLayer(polylines: polylines),
