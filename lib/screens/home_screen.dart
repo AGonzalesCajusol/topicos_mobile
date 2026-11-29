@@ -1253,7 +1253,7 @@ class _ProgrammingCard extends StatelessWidget {
                 ? 'Listo para iniciar'
                 : text(item['status'], 'Programado');
 
-    final emphasizedStatus = routeStarted || ready;
+    final emphasizedStatus = !routeFinished && (routeStarted || ready);
     final statusColor = emphasizedStatus ? _green : _muted;
     final statusBackground = emphasizedStatus
         ? AppTheme.greenSoft
