@@ -1033,15 +1033,8 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: _panel,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: _panelBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: .045),
-            blurRadius: 24,
-            offset: const Offset(0, 9),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
