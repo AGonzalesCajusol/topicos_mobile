@@ -511,13 +511,13 @@ class _HomeScreenState extends State<HomeScreen> {
     return '${weekdays[date.weekday - 1]} ${date.day} de ${months[date.month - 1]}';
   }
 
-  String _dateGroupLabel(DateTime? date, DateTime today) {
+  String _monthGroupLabel(DateTime? date) {
     if (date == null) return 'FECHA POR CONFIRMAR';
-    if (date == today) return 'HOY · ${_formatDate(date)}';
-    if (date == today.add(const Duration(days: 1))) {
-      return 'MAÑANA · ${_formatDate(date)}';
-    }
-    return _formatDate(date).toUpperCase();
+    const months = [
+      'ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
+      'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE',
+    ];
+    return '${months[date.month - 1]} ${date.year}';
   }
 
   String _formatDate(DateTime date) {
@@ -1022,11 +1022,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       final itemDate = _effectiveProgrammingDate(item, referenceDate: today);
                       final dateKey = itemDate == null
                           ? 'unknown'
-                          : '${itemDate.year}-${itemDate.month}-${itemDate.day}';
+                          : '${itemDate.year}-${itemDate.month.toString().padLeft(2, '0')}';
                       if (dateKey != previousDateKey) {
                         displayEntries.add({
                           'kind': 'date',
-                          'label': _dateGroupLabel(itemDate, today),
+                          'label': _monthGroupLabel(itemDate),
                         });
                         previousDateKey = dateKey;
                       }
@@ -1320,9 +1320,16 @@ class _ProgrammingCard extends StatelessWidget {
                 : (AppTheme.isDark ? const Color(0xFF49371F) : const Color(0xFFFFF4DE));
 
     final routeDate = _effectiveProgrammingDate(item);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final tomorrow = today.add(const Duration(days: 1));
     final dateText = routeDate == null
         ? text(item['date'], (item['days'] as List?)?.join(' · ') ?? 'Fecha pendiente')
-        : _formatCardDate(routeDate);
+        : routeDate == today
+            ? 'HOY · ${_formatCardDate(routeDate)}'
+            : routeDate == tomorrow
+                ? 'MAÑANA · ${_formatCardDate(routeDate)}'
+                : _formatCardDate(routeDate);
     final zone = text(item['zone'], 'Zona sin especificar');
     final vehicle = text(item['vehicle'], 'Sin vehículo');
     final plate = text(item['plate'], 'Sin placa');
