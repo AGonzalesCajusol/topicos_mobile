@@ -62,10 +62,6 @@ class RsuApp extends StatelessWidget {
         child: ValueListenableBuilder<ThemeMode>(
           valueListenable: AppTheme.mode,
           builder: (context, mode, _) {
-            final brightness = mode == ThemeMode.dark
-                ? Brightness.dark
-                : Brightness.light;
-
             return CupertinoTheme(
               // Cupertino widgets in this screen use explicit colors.
               // Keep their typography stable while Material switches themes.
