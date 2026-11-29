@@ -56,7 +56,8 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool _todayOnly = true;
   String _routeFilter = 'Todos';
-  String _timeFilter = 'Próximos';
+  DateTimeRange? _dateRange;
+  String _datePreset = 'Todos';
   late Future<Map<String, dynamic>> _programmingFuture;
   bool _loggingOut = false;
 
@@ -77,9 +78,87 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _todayOnly = today;
       _routeFilter = 'Todos';
-      _timeFilter = 'Próximos';
+      _dateRange = null;
+      _datePreset = 'Todos';
       _loadProgramaciones();
     });
+  }
+
+  void _setDatePreset(String preset) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    DateTimeRange? range;
+    switch (preset) {
+      case 'Hoy':
+        range = DateTimeRange(start: today, end: today);
+        break;
+      case '7 días':
+        range = DateTimeRange(start: today, end: today.add(const Duration(days: 6)));
+        break;
+      case 'Este mes':
+        final lastDay = DateTime(now.year, now.month + 1, 0);
+        range = DateTimeRange(start: today, end: lastDay);
+        break;
+      case 'Todos':
+        range = null;
+        break;
+    }
+    setState(() {
+      _dateRange = range;
+      _datePreset = preset;
+    });
+  }
+
+  Future<void> _pickDateRange() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final initial = _dateRange ??
+        DateTimeRange(start: today, end: today.add(const Duration(days: 6)));
+    final picked = await showDateRangePicker(
+      context: context,
+      locale: const Locale('es', 'PE'),
+      firstDate: DateTime(now.year - 3),
+      lastDate: DateTime(now.year + 5),
+      initialDateRange: initial,
+      helpText: 'Selecciona el periodo',
+      cancelText: 'Cancelar',
+      confirmText: 'Aplicar',
+      saveText: 'Aplicar',
+      fieldStartHintText: 'Desde',
+      fieldEndHintText: 'Hasta',
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: Theme.of(context).colorScheme.copyWith(
+            primary: _green,
+            onPrimary: Colors.white,
+            surface: _surface,
+          ),
+          datePickerTheme: DatePickerThemeData(
+            rangeSelectionBackgroundColor: _green.withValues(alpha: .16),
+            rangePickerBackgroundColor: _surface,
+            todayForegroundColor: WidgetStatePropertyAll(_green),
+            todayBackgroundColor: WidgetStatePropertyAll(_green.withValues(alpha: .10)),
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _dateRange = DateTimeRange(
+        start: DateTime(picked.start.year, picked.start.month, picked.start.day),
+        end: DateTime(picked.end.year, picked.end.month, picked.end.day),
+      );
+      _datePreset = 'Personalizado';
+    });
+  }
+
+  String _formatDate(DateTime date) {
+    const months = [
+      'ene', 'feb', 'mar', 'abr', 'may', 'jun',
+      'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+    ];
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
   void _changeRouteFilter(String filter) {
@@ -296,60 +375,129 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-              if (!_todayOnly) ...[
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                  sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.only(left: 2, bottom: 8),
-                          child: Text(
-                            'PERIODO',
-                            style: TextStyle(color: _muted, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1),
-                          ),
-                        ),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              for (final filter in const ['Próximos', 'Hoy', 'Anteriores', 'Todos']) ...[
-                                _FilterButton(
-                                  label: filter,
-                                  selected: _timeFilter == filter,
-                                  onTap: () => setState(() => _timeFilter = filter),
-                                ),
-                                const SizedBox(width: 8),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              if (!_todayOnly)
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                   sliver: SliverToBoxAdapter(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
+                    child: Container(
+                      padding: const EdgeInsets.all(15),
+                      decoration: BoxDecoration(
+                        color: _surface,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: _border),
+                        boxShadow: const [
+                          BoxShadow(color: Color(0x07000000), blurRadius: 14, offset: Offset(0, 4)),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          for (final filter in const ['Todos', 'Pendientes', 'En curso', 'Finalizados']) ...[
-                            _FilterButton(
-                              label: filter,
-                              selected: _routeFilter == filter,
-                              onTap: () => _changeRouteFilter(filter),
+                          Row(
+                            children: [
+                              Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: _green.withValues(alpha: .10),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(Icons.calendar_month_rounded, color: _green, size: 21),
+                              ),
+                              const SizedBox(width: 11),
+                              const Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Filtrar por fecha', style: TextStyle(color: _cream, fontSize: 14, fontWeight: FontWeight.w800)),
+                                    SizedBox(height: 2),
+                                    Text('Encuentra recorridos en un periodo', style: TextStyle(color: _muted, fontSize: 11)),
+                                  ],
+                                ),
+                              ),
+                              if (_dateRange != null)
+                                IconButton(
+                                  tooltip: 'Quitar fechas',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () => _setDatePreset('Todos'),
+                                  icon: const Icon(Icons.close_rounded, color: _muted, size: 19),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 13),
+                          Material(
+                            color: const Color(0xFFF4F7F4),
+                            borderRadius: BorderRadius.circular(13),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(13),
+                              onTap: _pickDateRange,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.date_range_rounded, color: _green, size: 20),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            _dateRange == null
+                                                ? 'Todas las fechas'
+                                                : '${_formatDate(_dateRange!.start)} – ${_formatDate(_dateRange!.end)}',
+                                            style: const TextStyle(color: _cream, fontSize: 13, fontWeight: FontWeight.w800),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          const Text('Toca para abrir el calendario', style: TextStyle(color: _muted, fontSize: 10)),
+                                        ],
+                                      ),
+                                    ),
+                                    const Icon(Icons.edit_calendar_rounded, color: _green, size: 19),
+                                  ],
+                                ),
+                              ),
                             ),
-                            const SizedBox(width: 8),
-                          ],
+                          ),
+                          const SizedBox(height: 12),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final preset in const ['Todos', 'Hoy', '7 días', 'Este mes', 'Personalizado']) ...[
+                                  _FilterButton(
+                                    label: preset == 'Personalizado' ? 'Elegir fechas' : preset,
+                                    selected: _datePreset == preset,
+                                    onTap: preset == 'Personalizado' ? _pickDateRange : () => _setDatePreset(preset),
+                                  ),
+                                  const SizedBox(width: 7),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 13),
+                          const Divider(height: 1, color: _border),
+                          const SizedBox(height: 11),
+                          const Text('ESTADO DEL RECORRIDO', style: TextStyle(color: _muted, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .8)),
+                          const SizedBox(height: 9),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final filter in const ['Todos', 'Pendientes', 'En curso', 'Finalizados']) ...[
+                                  _FilterButton(
+                                    label: filter,
+                                    selected: _routeFilter == filter,
+                                    onTap: () => _changeRouteFilter(filter),
+                                  ),
+                                  const SizedBox(width: 7),
+                                ],
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),
                   ),
                 ),
-              ],
               FutureBuilder<Map<String, dynamic>>(
                 future: _programmingFuture,
                 builder: (context, snapshot) {
@@ -396,15 +544,21 @@ class _HomeScreenState extends State<HomeScreen> {
                           : null,
                     );
 
-                    if (!_todayOnly) {
-                      if (_timeFilter == 'Hoy' &&
-                          (effectiveDate == null || effectiveDate != today)) return false;
-                      if (_timeFilter == 'Próximos' &&
-                          !routeStarted &&
-                          effectiveDate != null &&
-                          effectiveDate.isBefore(today)) return false;
-                      if (_timeFilter == 'Anteriores' &&
-                          (effectiveDate == null || !effectiveDate.isBefore(today))) return false;
+                    if (!_todayOnly && _dateRange != null) {
+                      if (effectiveDate == null) return false;
+                      final start = DateTime(
+                        _dateRange!.start.year,
+                        _dateRange!.start.month,
+                        _dateRange!.start.day,
+                      );
+                      final endExclusive = DateTime(
+                        _dateRange!.end.year,
+                        _dateRange!.end.month,
+                        _dateRange!.end.day,
+                      ).add(const Duration(days: 1));
+                      if (effectiveDate.isBefore(start) || !effectiveDate.isBefore(endExclusive)) {
+                        return false;
+                      }
                     }
 
                     if (_todayOnly || _routeFilter == 'Todos') return true;
