@@ -310,7 +310,7 @@ class _HomeScreenState extends State<HomeScreen> {
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.of(context).size.height * .86,
               ),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: _surface,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
               ),
@@ -781,7 +781,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Expanded(
                           child: Text(
                             'El recorrido se habilita cuando todo el personal registra su asistencia y estás dentro del horario permitido.',
-                            style: TextStyle(color: Color(0xFF315541), fontSize: 13, height: 1.45, fontWeight: FontWeight.w500),
+                            style: TextStyle(color: _green, fontSize: 13, height: 1.45, fontWeight: FontWeight.w500),
                           ),
                         ),
                       ],
@@ -865,7 +865,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 future: _programmingFuture,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const SliverFillRemaining(
+                    return SliverFillRemaining(
                       hasScrollBody: false,
                       child: Center(child: CircularProgressIndicator(color: _green)),
                     );
