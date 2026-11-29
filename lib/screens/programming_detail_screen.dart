@@ -24,6 +24,9 @@ const _success = AppColors.green;
 const _pending = AppColors.muted;
 const _mapTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
+bool _apiFlag(dynamic value) =>
+    value == true || value == 1 || value?.toString().toLowerCase() == 'true';
+
 class ProgrammingDetailScreen extends StatefulWidget {
   const ProgrammingDetailScreen({
     super.key,
@@ -236,10 +239,10 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
     final present = (data['present_count'] as num?)?.toInt() ?? 0;
     final missingPeople = people
         .whereType<Map>()
-        .where((person) => person['attended'] != true)
+        .where((person) => !_apiFlag(person['attended']))
         .map((person) => person['name']?.toString() ?? 'Personal sin nombre')
         .toList();
-    final allAttended = data['complete'] == true &&
+    final allAttended = _apiFlag(data['complete']) &&
         people.isNotEmpty &&
         missingPeople.isEmpty;
 
@@ -439,20 +442,8 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
 
       if (!mounted) return;
 
-      if (permission != LocationPermission.always) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text(
-              'Para seguir registrando con la pantalla apagada, permite la ubicación en segundo plano desde los ajustes de la aplicación.',
-            ),
-            action: SnackBarAction(
-              label: 'AJUSTES',
-              onPressed: () => Geolocator.openAppSettings(),
-            ),
-            duration: const Duration(seconds: 8),
-          ),
-        );
-      }
+      // La falta de permiso permanente no bloquea el inicio del recorrido.
+      // En Android el seguimiento se ejecuta mediante el servicio de ubicación en primer plano.
 
       LocationAccuracyStatus? permissionAccuracy;
       try {
@@ -1742,11 +1733,11 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
               .where((person) => person['role'] != 'driver')
               .map((person) => _value(person['name']))
               .toList();
-          final canStart = data['can_start_route'] == true;
-          final routeStarted = data['route_started'] == true;
-          final routeFinished = data['route_finished'] == true;
+          final canStart = _apiFlag(data['can_start_route']);
+          final routeStarted = _apiFlag(data['route_started']);
+          final routeFinished = _apiFlag(data['route_finished']);
           _routeIsFinished = routeFinished;
-          final canFinish = data['can_finish_route'] == true;
+          final canFinish = _apiFlag(data['can_finish_route']);
           final startMessage = _value(
             data['start_message'],
             canStart
@@ -1758,7 +1749,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
             'El recorrido debe finalizarse cuando termine el servicio.',
           );
           final actionMessage = routeStarted ? finishMessage : startMessage;
-          final complete = data['complete'] == true;
+          final complete = _apiFlag(data['complete']);
 
           _syncRouteRefresh(routeStarted, routeFinished);
 
