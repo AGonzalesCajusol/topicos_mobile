@@ -65,7 +65,7 @@ class RsuApp extends StatelessWidget {
             child: CupertinoTheme(
               data: CupertinoThemeData(
                 brightness: brightness,
-                primaryColor: const Color(0xFF218653),
+                primaryColor: AppTheme.green,
               ),
               child: child ?? const SizedBox.shrink(),
             ),
