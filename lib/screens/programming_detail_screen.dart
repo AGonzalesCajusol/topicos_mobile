@@ -981,7 +981,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
           decoration: BoxDecoration(
-            color: featured ? const Color(0xFF10251A) : AppColors.surfaceSoft,
+            color: featured ? const Color(0xFF10251A) : AppTheme.surfaceSoft,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: featured ? const Color(0xFF245638) : _panelBorder,
@@ -1052,7 +1052,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDCFCE7),
+                  color: AppTheme.greenSoft,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(Icons.route_rounded, color: Color(0xFF15803D), size: 22),
@@ -1083,7 +1083,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                 decoration: BoxDecoration(
-                  color: routeFinished ? const Color(0xFFF1F5F9) : const Color(0xFFDCFCE7),
+                  color: routeFinished ? AppTheme.surfaceSoft : AppTheme.greenSoft,
                   borderRadius: BorderRadius.circular(30),
                 ),
                 child: Row(
@@ -1124,7 +1124,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
               width: double.infinity,
               child: mapCenter == null
                   ? Container(
-                      color: AppColors.surfaceSoft,
+                      color: AppTheme.surfaceSoft,
                       child: Center(
                         child: Padding(
                           padding: const EdgeInsets.all(22),
@@ -1444,7 +1444,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _accent,
                   foregroundColor: Colors.white,
-                  disabledBackgroundColor: AppColors.surfaceSoft,
+                  disabledBackgroundColor: AppTheme.surfaceSoft,
                   disabledForegroundColor: AppColors.muted,
                   elevation: 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -2038,7 +2038,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _accent,
                       foregroundColor: Colors.white,
-                      disabledBackgroundColor: AppColors.surfaceSoft,
+                      disabledBackgroundColor: AppTheme.surfaceSoft,
                       disabledForegroundColor: AppColors.muted,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
