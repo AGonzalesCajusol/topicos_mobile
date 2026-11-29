@@ -35,6 +35,15 @@ DateTime? _programmingDate(dynamic raw) {
   return null;
 }
 
+DateTime? _effectiveProgrammingDate(Map<dynamic, dynamic> item) {
+  return _programmingDate(item['date']) ??
+      _programmingDate(
+        (item['days'] as List?)?.isNotEmpty == true
+            ? (item['days'] as List).first
+            : null,
+      );
+}
+
 int _programmingMinutes(dynamic raw) {
   if (raw == null) return 0;
   final match = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(raw.toString());
@@ -62,6 +71,8 @@ class _HomeScreenState extends State<HomeScreen> {
   DateTimeRange? _dateRange;
   late Future<Map<String, dynamic>> _programmingFuture;
   bool _loggingOut = false;
+  static const int _pageSize = 10;
+  int _visibleCount = _pageSize;
 
   @override
   void initState() {
@@ -81,6 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _todayOnly = today;
       _routeFilter = 'Todos';
       _dateRange = null;
+      _visibleCount = _pageSize;
       _loadProgramaciones();
     });
   }
@@ -377,6 +389,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               setState(() {
                                 _dateRange = null;
                                 _routeFilter = 'Todos';
+                                _visibleCount = _pageSize;
                               });
                             },
                             style: OutlinedButton.styleFrom(
@@ -409,6 +422,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               setState(() {
                                 _dateRange = appliedRange;
                                 _routeFilter = status;
+                                _visibleCount = _pageSize;
                               });
                             },
                             style: FilledButton.styleFrom(
@@ -438,6 +452,27 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  String _todayLabel(DateTime date) {
+    const weekdays = [
+      'lunes', 'martes', 'miércoles', 'jueves',
+      'viernes', 'sábado', 'domingo',
+    ];
+    const months = [
+      'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+      'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+    ];
+    return '${weekdays[date.weekday - 1]} ${date.day} de ${months[date.month - 1]}';
+  }
+
+  String _dateGroupLabel(DateTime? date, DateTime today) {
+    if (date == null) return 'FECHA POR CONFIRMAR';
+    if (date == today) return 'HOY · ${_formatDate(date)}';
+    if (date == today.add(const Duration(days: 1))) {
+      return 'MAÑANA · ${_formatDate(date)}';
+    }
+    return _formatDate(date).toUpperCase();
+  }
+
   String _formatDate(DateTime date) {
     const months = [
       'ene', 'feb', 'mar', 'abr', 'may', 'jun',
@@ -452,7 +487,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _refresh() async {
-    setState(_loadProgramaciones);
+    setState(() {
+      _visibleCount = _pageSize;
+      _loadProgramaciones();
+    });
     try {
       await _programmingFuture;
     } catch (_) {
@@ -568,6 +606,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final name = _text(widget.employee['first_name'], 'Conductor');
+    final currentDateLabel = _todayLabel(DateTime.now());
     return Scaffold(
       backgroundColor: _background,
       body: SafeArea(
@@ -627,7 +666,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        _todayOnly ? 'Tu programación asignada para hoy.' : 'Consulta tus servicios y su estado.',
+                        _todayOnly ? 'Programación del $currentDateLabel.' : 'Consulta tus servicios y su estado.',
                         style: const TextStyle(color: _muted, fontSize: 14, height: 1.4),
                       ),
                     ],
@@ -772,12 +811,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     if (raw is! Map) return false;
                     final routeStarted = _apiFlag(raw['route_started']);
                     final routeFinished = _apiFlag(raw['route_finished']);
-                    final date = _programmingDate(raw['date']);
-                    final effectiveDate = date ?? _programmingDate(
-                      (raw['days'] as List?)?.isNotEmpty == true
-                          ? (raw['days'] as List).first
-                          : null,
-                    );
+                    final effectiveDate = _effectiveProgrammingDate(raw);
 
                     if (!_todayOnly && _dateRange != null) {
                       if (effectiveDate == null) return false;
@@ -818,8 +852,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     final bActive = _apiFlag(bMap['route_started']) && !_apiFlag(bMap['route_finished']);
                     if (aActive != bActive) return aActive ? -1 : 1;
 
-                    final aDate = _programmingDate(aMap['date']) ?? DateTime(2100);
-                    final bDate = _programmingDate(bMap['date']) ?? DateTime(2100);
+                    final aDate = _effectiveProgrammingDate(aMap) ?? DateTime(2100);
+                    final bDate = _effectiveProgrammingDate(bMap) ?? DateTime(2100);
                     final aPast = aDate.isBefore(today);
                     final bPast = bDate.isBefore(today);
                     if (aPast != bPast) return aPast ? 1 : -1;
@@ -849,35 +883,132 @@ class _HomeScreenState extends State<HomeScreen> {
                     );
                   }
 
+                  final visibleItems = filteredItems.take(_visibleCount).toList();
+                  final displayEntries = <Map<String, dynamic>>[
+                    {
+                      'kind': 'summary',
+                      'visible': visibleItems.length,
+                      'total': filteredItems.length,
+                    },
+                  ];
+                  String? previousDateKey;
+                  for (final raw in visibleItems) {
+                    final item = Map<String, dynamic>.from(raw as Map);
+                    final itemDate = _effectiveProgrammingDate(item);
+                    final dateKey = itemDate == null
+                        ? 'unknown'
+                        : '${itemDate.year}-${itemDate.month}-${itemDate.day}';
+                    if (dateKey != previousDateKey) {
+                      displayEntries.add({
+                        'kind': 'date',
+                        'label': _dateGroupLabel(itemDate, today),
+                      });
+                      previousDateKey = dateKey;
+                    }
+                    displayEntries.add({'kind': 'item', 'data': item});
+                  }
+                  if (visibleItems.length < filteredItems.length) {
+                    displayEntries.add({'kind': 'load_more'});
+                  }
+
                   return SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-                    sliver: SliverList.separated(
-                      itemCount: filteredItems.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 15),
-                      itemBuilder: (context, index) {
-                        final item = Map<String, dynamic>.from(filteredItems[index] as Map);
-                        final programmingId = int.tryParse(item['id'].toString());
-                        return _ProgrammingCard(
-                          item: item,
-                          today: _todayOnly,
-                          text: _text,
-                          onTap: programmingId == null
-                              ? () {}
-                              : () {
-                                  Navigator.of(context)
-                                      .push(
-                                        MaterialPageRoute<void>(
-                                          builder: (_) => ProgrammingDetailScreen(
-                                            programmingId: programmingId,
-                                          ),
-                                        ),
-                                      )
-                                      .then((_) {
-                                        if (mounted) _refresh();
-                                      });
-                                },
-                        );
-                      },
+                    padding: const EdgeInsets.fromLTRB(20, 2, 20, 28),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final entry = displayEntries[index];
+                          final kind = entry['kind'];
+                          if (kind == 'summary') {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 7),
+                              child: Row(
+                                children: [
+                                  Text(
+                                    'Mostrando ${entry['visible']} de ${entry['total']} recorridos',
+                                    style: const TextStyle(
+                                      color: _muted,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  const Text(
+                                    'ORDENADOS POR FECHA',
+                                    style: TextStyle(
+                                      color: _muted,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: .5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }
+
+                          if (kind == 'date') {
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 13, bottom: 9),
+                              child: _DateGroupHeader(label: entry['label'] as String),
+                            );
+                          }
+
+                          if (kind == 'load_more') {
+                            final remaining = filteredItems.length - visibleItems.length;
+                            final nextBatch = remaining > _pageSize ? _pageSize : remaining;
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 8, bottom: 12),
+                              child: Center(
+                                child: OutlinedButton.icon(
+                                  onPressed: () {
+                                    setState(() {
+                                      _visibleCount = (_visibleCount + _pageSize)
+                                          .clamp(0, filteredItems.length);
+                                    });
+                                  },
+                                  icon: const Icon(Icons.expand_more_rounded, size: 19),
+                                  label: Text('Cargar $nextBatch más'),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: _green,
+                                    side: const BorderSide(color: _green),
+                                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(13),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+
+                          final item = Map<String, dynamic>.from(entry['data'] as Map);
+                          final programmingId = int.tryParse(item['id'].toString());
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 13),
+                            child: _ProgrammingCard(
+                              item: item,
+                              today: _todayOnly,
+                              text: _text,
+                              onTap: programmingId == null
+                                  ? () {}
+                                  : () {
+                                      Navigator.of(context)
+                                          .push(
+                                            MaterialPageRoute<void>(
+                                              builder: (_) => ProgrammingDetailScreen(
+                                                programmingId: programmingId,
+                                              ),
+                                            ),
+                                          )
+                                          .then((_) {
+                                            if (mounted) _refresh();
+                                          });
+                                    },
+                            ),
+                          );
+                        },
+                        childCount: displayEntries.length,
+                      ),
                     ),
                   );
                 },
@@ -906,6 +1037,40 @@ class _HomeScreenState extends State<HomeScreen> {
           BottomNavigationBarItem(icon: Icon(CupertinoIcons.person_crop_circle), label: 'Perfil'),
         ],
       ),
+    );
+  }
+}
+
+class _DateGroupHeader extends StatelessWidget {
+  const _DateGroupHeader({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: const BoxDecoration(
+            color: _green,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 9),
+        Text(
+          label,
+          style: const TextStyle(
+            color: _cream,
+            fontSize: 11,
+            fontWeight: FontWeight.w900,
+            letterSpacing: .75,
+          ),
+        ),
+        const SizedBox(width: 10),
+        const Expanded(child: Divider(color: _border, height: 1)),
+      ],
     );
   }
 }
