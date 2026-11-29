@@ -500,19 +500,35 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
         );
       }
 
-      _locationSubscription = Geolocator.getPositionStream(
+      StreamSubscription<Position>? subscription;
+      subscription = Geolocator.getPositionStream(
         locationSettings: locationSettings,
       ).listen(
         (position) => _captureAndSendLocation(position: position),
         onError: (Object error) {
           if (!mounted) return;
           setState(() {
-            _locationError = 'Se interrumpió el servicio GPS: ' + error.toString();
-            _locationSyncMessage = 'Revisa los permisos y la señal de ubicación.';
+            _locationError = 'Se interrumpió el servicio GPS: $error';
+            _locationSyncMessage =
+                'Revisa los permisos, el GPS y la notificación de seguimiento.';
           });
           _stopLocationTracking();
         },
+        onDone: () {
+          // Detecta un stream que terminó sin lanzar una excepción. Antes la
+          // suscripción seguía pareciendo activa y la pantalla no ofrecía reintento.
+          if (!mounted || !identical(_locationSubscription, subscription)) {
+            return;
+          }
+          _locationSubscription = null;
+          setState(() {
+            _locationError = 'El servicio de ubicación terminó inesperadamente.';
+            _locationSyncMessage =
+                'El seguimiento se detuvo. Vuelve a activar el GPS para reanudarlo.';
+          });
+        },
       );
+      _locationSubscription = subscription;
 
       // La primera lectura se solicita de inmediato; después continúa el stream.
       await _captureAndSendLocation();
