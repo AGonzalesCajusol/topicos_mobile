@@ -67,11 +67,11 @@ class RsuApp extends StatelessWidget {
                 : Brightness.light;
 
             return CupertinoTheme(
+              // Cupertino widgets in this screen use explicit colors.
+              // Keep their typography stable while Material switches themes.
               data: CupertinoThemeData(
-                brightness: brightness,
-                primaryColor: mode == ThemeMode.dark
-                    ? AppColors.darkGreenAccent
-                    : AppColors.green,
+                brightness: Brightness.light,
+                primaryColor: AppColors.green,
               ),
               // Apply the selected theme immediately. AnimatedTheme would
               // interpolate TextStyles between ThemeData instances and can
