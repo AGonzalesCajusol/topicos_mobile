@@ -1326,11 +1326,11 @@ class _ProgrammingCard extends StatelessWidget {
 
     final routeDate = _effectiveProgrammingDate(item);
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final tomorrow = today.add(const Duration(days: 1));
+    final todayDate = DateTime(now.year, now.month, now.day);
+    final tomorrow = todayDate.add(const Duration(days: 1));
     final dateText = routeDate == null
         ? text(item['date'], (item['days'] as List?)?.join(' · ') ?? 'Fecha pendiente')
-        : routeDate == today
+        : routeDate == todayDate
             ? 'HOY · ${_formatCardDate(routeDate)}'
             : routeDate == tomorrow
                 ? 'MAÑANA · ${_formatCardDate(routeDate)}'
