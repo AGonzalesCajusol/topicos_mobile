@@ -73,9 +73,11 @@ class RsuApp extends StatelessWidget {
                     ? AppColors.darkGreenAccent
                     : AppColors.green,
               ),
-              child: AnimatedTheme(
+              // Apply the selected theme immediately. AnimatedTheme would
+              // interpolate TextStyles between ThemeData instances and can
+              // fail when a style's inherit flag differs.
+              child: Theme(
                 data: mode == ThemeMode.dark ? AppTheme.dark : AppTheme.light,
-                duration: Duration.zero,
                 child: child ?? const SizedBox.shrink(),
               ),
             );
