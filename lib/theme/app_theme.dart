@@ -12,13 +12,18 @@ abstract final class AppColors {
   static const greenDark = Color(0xFF17653D);
   static const greenSoft = Color(0xFFEAF3ED);
 
-  static const darkBackground = Color(0xFF101713);
-  static const darkSurface = Color(0xFF18221C);
-  static const darkSurfaceSoft = Color(0xFF202C24);
-  static const darkBorder = Color(0xFF2D3B32);
-  static const darkText = Color(0xFFE8F0EA);
-  static const darkMuted = Color(0xFF9AAA9F);
-  static const darkGreenSoft = Color(0xFF203B2D);
+  // Dark mode uses neutral graphite surfaces. Green is reserved for actions
+  // and live/selected states, not for every background.
+  static const darkBackground = Color(0xFF14191A);
+  static const darkSurface = Color(0xFF1E2526);
+  static const darkSurfaceSoft = Color(0xFF293234);
+  static const darkBorder = Color(0xFF3B4648);
+  static const darkText = Color(0xFFF1F4F2);
+  static const darkMuted = Color(0xFFAEB8B4);
+  static const darkGreenSoft = Color(0xFF203B2B);
+  static const darkGreenAccent = Color(0xFF65D49A);
+  static const darkActionGreen = Color(0xFF287A50);
+  static const darkDanger = Color(0xFFFFB4AB);
 }
 
 abstract final class AppTheme {
@@ -38,7 +43,15 @@ abstract final class AppTheme {
       isDark ? AppColors.darkBorder : AppColors.border;
   static Color get text => isDark ? AppColors.darkText : AppColors.text;
   static Color get muted => isDark ? AppColors.darkMuted : AppColors.muted;
-  static Color get green => AppColors.green;
+  // Accent green is intentionally lighter in dark mode for icons and labels.
+  static Color get green =>
+      isDark ? AppColors.darkGreenAccent : AppColors.green;
+  // Primary actions keep a darker green fill with readable white text.
+  static Color get actionGreen =>
+      isDark ? AppColors.darkActionGreen : AppColors.green;
+  static Color get onAction => Colors.white;
+  static Color get danger =>
+      isDark ? AppColors.darkDanger : const Color(0xFFB3423D);
   static Color get greenSoft =>
       isDark ? AppColors.darkGreenSoft : AppColors.greenSoft;
 
@@ -61,16 +74,27 @@ abstract final class AppTheme {
     }
   }
   static ThemeData get dark {
-    const scheme = ColorScheme.dark(
-      primary: AppColors.green,
-      onPrimary: Colors.white,
-      secondary: AppColors.darkText,
+    final scheme = ColorScheme.fromSeed(
+      seedColor: AppColors.green,
+      brightness: Brightness.dark,
+    ).copyWith(
+      primary: AppColors.darkGreenAccent,
+      onPrimary: AppColors.darkBackground,
+      primaryContainer: AppColors.darkGreenSoft,
+      onPrimaryContainer: AppColors.darkGreenAccent,
+      secondary: AppColors.darkMuted,
       onSecondary: AppColors.darkBackground,
       surface: AppColors.darkSurface,
       onSurface: AppColors.darkText,
-      error: Color(0xFFFF8A80),
-      onError: Color(0xFF3A0D0D),
+      surfaceContainerLowest: AppColors.darkBackground,
+      surfaceContainer: AppColors.darkSurface,
+      surfaceContainerHigh: AppColors.darkSurfaceSoft,
+      surfaceContainerHighest: AppColors.darkSurfaceSoft,
       outline: AppColors.darkBorder,
+      outlineVariant: AppColors.darkBorder,
+      surfaceTint: AppColors.darkGreenAccent,
+      error: AppColors.darkDanger,
+      onError: const Color(0xFF690005),
     );
 
     return ThemeData(
@@ -80,57 +104,75 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: AppColors.darkBackground,
       splashFactory: InkSparkle.splashFactory,
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.darkSurface,
+        backgroundColor: AppColors.darkBackground,
         foregroundColor: AppColors.darkText,
         elevation: 0,
-        centerTitle: true,
+        centerTitle: false,
         surfaceTintColor: Colors.transparent,
         titleTextStyle: TextStyle(
           color: AppColors.darkText,
-          fontSize: 17,
-          fontWeight: FontWeight.w700,
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
         ),
       ),
       cardTheme: CardThemeData(
         color: AppColors.darkSurface,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           side: const BorderSide(color: AppColors.darkBorder),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.green,
+          backgroundColor: AppColors.darkActionGreen,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.green.withValues(alpha: .35),
-          disabledForegroundColor: Colors.white70,
+          disabledBackgroundColor: AppColors.darkSurfaceSoft,
+          disabledForegroundColor: AppColors.darkMuted,
           elevation: 0,
-          minimumSize: const Size(44, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
           textStyle: const TextStyle(
             fontSize: 14,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.darkText,
+          minimumSize: const Size(48, 48),
           side: const BorderSide(color: AppColors.darkBorder),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(12),
           ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.green,
-          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+          foregroundColor: AppColors.darkGreenAccent,
+          minimumSize: const Size(48, 48),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.darkSurfaceSoft,
+        hintStyle: const TextStyle(color: AppColors.darkMuted),
+        labelStyle: const TextStyle(color: AppColors.darkMuted),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: const BorderSide(color: AppColors.darkBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: const BorderSide(color: AppColors.darkGreenAccent, width: 1.5),
         ),
       ),
       dialogTheme: DialogThemeData(
@@ -142,6 +184,7 @@ abstract final class AppTheme {
         backgroundColor: AppColors.darkSurface,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
+        dragHandleColor: AppColors.darkMuted,
       ),
       iconTheme: const IconThemeData(color: AppColors.darkMuted),
       dividerTheme: const DividerThemeData(
@@ -150,7 +193,20 @@ abstract final class AppTheme {
         space: 1,
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.green,
+        color: AppColors.darkGreenAccent,
+        linearTrackColor: AppColors.darkSurfaceSoft,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.darkBackground
+              : AppColors.darkMuted,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.darkGreenAccent
+              : AppColors.darkSurfaceSoft,
+        ),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.darkSurfaceSoft,
@@ -160,8 +216,23 @@ abstract final class AppTheme {
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: AppColors.darkSurface,
-        selectedItemColor: AppColors.green,
+        selectedItemColor: AppColors.darkGreenAccent,
         unselectedItemColor: AppColors.darkMuted,
+        elevation: 0,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: AppColors.darkSurface,
+        indicatorColor: AppColors.darkGreenSoft,
+        elevation: 0,
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            color: states.contains(WidgetState.selected)
+                ? AppColors.darkGreenAccent
+                : AppColors.darkMuted,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
     );
   }
@@ -213,7 +284,7 @@ abstract final class AppTheme {
           disabledBackgroundColor: AppColors.green.withValues(alpha: .45),
           disabledForegroundColor: Colors.white,
           elevation: 0,
-          minimumSize: const Size(44, 48),
+          minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
