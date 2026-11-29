@@ -1,11 +1,11 @@
 {
-    "name": "doctor",
-    "short_name": "doctor",
+    "name": "RSU-Project",
+    "short_name": "RSU",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Aplicación móvil RSU-Project para la gestión y seguimiento de recorridos.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

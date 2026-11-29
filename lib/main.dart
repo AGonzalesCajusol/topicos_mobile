@@ -7,6 +7,9 @@ import 'theme/app_theme.dart';
 
 void main() => runApp(const RsuApp());
 
+// ---------- Identidad de la aplicación ----------
+const _officialLogoUrl = 'https://jloenlinea.munijlo.gob.pe/denuncia-consumidor/assets/logo-DBHCGE0v.jpeg';
+
 // ---------- Paleta ----------
 const bg = Color(0xFFF6F7F5);
 const bg2 = Color(0xFFEEF2EF);
@@ -48,7 +51,7 @@ class RsuApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'RSU Reciclaje',
+      title: 'RSU-Project',
       locale: const Locale('es', 'PE'),
       theme: AppTheme.light,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -426,7 +429,7 @@ class _Hero extends StatelessWidget {
                 width: 120,
                 height: 120,
                 decoration: BoxDecoration(
-                  color: green,
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(34),
                   border: Border.all(color: Colors.white, width: 5),
                   boxShadow: const [
@@ -437,10 +440,18 @@ class _Hero extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: const Icon(
-                  Icons.recycling_rounded,
-                  size: 78,
-                  color: ink,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(27),
+                  child: Image.network(
+                    _officialLogoUrl,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) =>
+                        const Icon(
+                          Icons.recycling_rounded,
+                          size: 78,
+                          color: green,
+                        ),
+                  ),
                 ),
               ),
             ),

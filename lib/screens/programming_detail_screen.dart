@@ -13,7 +13,7 @@ import 'package:latlong2/latlong.dart';
 import '../services/api_service.dart';
 import '../services/programming_service.dart';
 import '../theme/app_theme.dart';
-import '../utils/route_points.dart';
+import '../utils/location_quality.dart';
 
 
 const _pageBackground = AppColors.background;
@@ -454,11 +454,21 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
         );
       }
 
+      LocationAccuracyStatus? permissionAccuracy;
+      try {
+        permissionAccuracy = await Geolocator.getLocationAccuracy();
+      } catch (_) {
+        // La disponibilidad de este dato no debe impedir el inicio del GPS.
+      }
+
       if (!mounted || !_appIsForeground) return;
 
       setState(() {
         _locationError = null;
-        _locationSyncMessage = 'Seguimiento activo: envío automático cada 5 segundos.';
+        _locationSyncMessage =
+            permissionAccuracy == LocationAccuracyStatus.reduced
+                ? 'Ubicación aproximada. Activa Ubicación precisa en Ajustes para registrar mejor el recorrido.'
+                : 'GPS activo. El seguimiento continúa con la notificación visible.';
       });
 
       final LocationSettings locationSettings;
@@ -469,7 +479,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
           intervalDuration: const Duration(seconds: 5),
           foregroundNotificationConfig: const ForegroundNotificationConfig(
             notificationTitle: 'Recorrido RSU en curso',
-            notificationText: 'Tu ubicación se registra cada 5 segundos.',
+            notificationText: 'El seguimiento GPS continúa mientras el recorrido esté iniciado.',
             enableWakeLock: true,
             setOngoing: true,
           ),
@@ -726,26 +736,46 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
 
       if (!mounted) return;
 
-      // No dibujamos lecturas claramente imprecisas ni saltos imposibles:
-      // contaminarían la distancia y producirían líneas fuera de la vía.
-      if (capturedPosition.accuracy > 50) {
+      // Una lectura aproximada aún puede mover el marcador del dispositivo.
+      // Para guardar el trazo exigimos una precisión mejor, evitando registrar
+      // ubicaciones de red demasiado alejadas de la posición real.
+      if (!isValidGpsCoordinates(
+        capturedPosition.latitude,
+        capturedPosition.longitude,
+      )) {
         setState(() {
-          _locationSyncMessage =
-              'Se descartó una lectura GPS imprecisa (${capturedPosition.accuracy.toStringAsFixed(0)} m). Esperando una mejor señal.';
+          _locationSyncMessage = 'El GPS devolvió coordenadas no válidas.';
         });
         return;
       }
+
+      final showPosition = isGpsAccuracyAcceptableForMap(
+        capturedPosition.accuracy,
+      );
+      if (showPosition) {
+        setState(() => _currentPosition = capturedPosition);
+        if (_appIsForeground) {
+          _animateCameraTo(
+            LatLng(capturedPosition.latitude, capturedPosition.longitude),
+          );
+        }
+      }
+
+      if (!isGpsAccuracyAcceptableForRoute(capturedPosition.accuracy)) {
+        setState(() {
+          _locationSyncMessage = showPosition
+              ? 'Posición aproximada (${capturedPosition.accuracy.toStringAsFixed(0)} m): marcador actualizado, pero el punto no se guardó. Activa Ubicación precisa.'
+              : 'Señal GPS insuficiente (${capturedPosition.accuracy.toStringAsFixed(0)} m). Esperando una lectura más precisa.';
+        });
+        return;
+      }
+
       if (!_isPlausiblePosition(capturedPosition)) {
         setState(() {
           _locationSyncMessage =
               'Se descartó un salto GPS anómalo. Se conserva el último punto válido.';
         });
         return;
-      }
-
-      setState(() => _currentPosition = capturedPosition);
-      if (_appIsForeground) {
-        _animateCameraTo(LatLng(capturedPosition.latitude, capturedPosition.longitude));
       }
 
       final response = await ProgrammingService.sendLocation(
@@ -758,11 +788,20 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
       if (!mounted) return;
 
       final stored = response['stored'] == true;
+      final distanceFromLast = double.tryParse(
+        response['distance_from_last_meters']?.toString() ?? '',
+      );
+      final minimumDistance = double.tryParse(
+            response['minimum_distance_meters']?.toString() ?? '',
+          ) ??
+          15.0;
       setState(() {
         _locationError = null;
         _locationSyncMessage = stored
             ? 'Ubicación guardada en el servidor.'
-            : 'Coordenadas idénticas consecutivas. Se conserva el punto anterior.';
+            : distanceFromLast == null
+                ? 'GPS activo. El servidor conservó el último punto para evitar duplicados.'
+                : 'GPS activo. Movimiento de ${distanceFromLast.toStringAsFixed(0)} m; se guarda otro punto al superar ${minimumDistance.toStringAsFixed(0)} m.';
       });
 
       // Cada punto aceptado se agrega inmediatamente al trazo, sin volver a
@@ -1477,9 +1516,9 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
               timeLimit: Duration(seconds: 25),
             ),
           );
-          if (finalPosition.accuracy > 50) {
+          if (!isGpsAccuracyAcceptableForRoute(finalPosition.accuracy)) {
             finalLocationWarning =
-                'La precisión GPS final fue insuficiente; se finalizará sin ese punto.';
+                'La precisión GPS final supera 100 m; se finalizará sin ese punto.';
           } else if (!_isPlausiblePosition(finalPosition)) {
             finalLocationWarning =
                 'La última lectura GPS presentó un salto anómalo; se finalizará sin ese punto.';
@@ -1501,6 +1540,25 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
     }
 
     try {
+      // Laravel persiste la ubicación en /ubicacion. El endpoint /finalizar
+      // actualiza el estado del recorrido y no almacena coordenadas del body.
+      if (finalLatitude != null && finalLongitude != null) {
+        try {
+          await ProgrammingService.sendLocation(
+            widget.programmingId,
+            latitude: finalLatitude,
+            longitude: finalLongitude,
+            accuracy: finalAccuracy,
+          );
+        } on ApiException {
+          finalLocationWarning =
+              'No se pudo guardar la última coordenada antes del cierre.';
+        } catch (_) {
+          finalLocationWarning =
+              'No se pudo guardar la última coordenada antes del cierre.';
+        }
+      }
+
       final response = await ProgrammingService.finish(
         widget.programmingId,
         latitude: finalLatitude,
@@ -1519,7 +1577,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
         ),
       );
 
-      // El backend guarda el punto final en la misma transacción que el cierre.
+      // El punto final se envía al endpoint GPS antes de cerrar la programación.
       _stopLocationTracking();
       _stopRouteRefresh();
       _routeIsFinished = true;

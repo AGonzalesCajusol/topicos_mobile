@@ -1,5 +1,5 @@
-name: doctor
-description: "A new Flutter project."
+name: rsu_project
+description: "RSU-Project: aplicación móvil para la gestión y seguimiento de recorridos de residuos sólidos."
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -14,7 +14,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   http: ^1.5.0
   flutter_secure_storage: ^9.2.4
-  geolocator: 14.0.2
+  geolocator: ^14.1.2
   geolocator_android: 5.2.1
   geolocator_apple: 2.4.3
   flutter_map: ^8.3.2
