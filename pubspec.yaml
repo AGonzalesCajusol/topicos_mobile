@@ -1,7 +1,7 @@
 name: rsu_project
 description: "RSU-Project: aplicación móvil para la gestión y seguimiento de recorridos de residuos sólidos."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.14.0
