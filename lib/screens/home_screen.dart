@@ -5,13 +5,103 @@ import '../services/programming_service.dart';
 import 'programming_detail_screen.dart';
 import '../theme/app_theme.dart';
 
-const _background = AppColors.background;
-const _surface = AppColors.surface;
-const _border = AppColors.border;
-const _cream = AppColors.text;
-const _muted = AppColors.muted;
-const _green = AppColors.green;
-const _pending = AppColors.muted;
+Color get _background => AppTheme.background;
+Color get _surface => AppTheme.surface;
+Color get _border => AppTheme.border;
+Color get _cream => AppTheme.text;
+Color get _muted => AppTheme.muted;
+Color get _green => AppTheme.green;
+Color get _pending => AppTheme.muted;
+
+bool _apiFlag(dynamic value) =>
+    value == true || value == 1 || value?.toString().toLowerCase() == 'true';
+
+
+DateTime? _programmingDate(dynamic raw) {
+  if (raw == null) return null;
+  final value = raw.toString().trim();
+  if (value.isEmpty) return null;
+  final iso = DateTime.tryParse(value);
+  if (iso != null) return DateTime(iso.year, iso.month, iso.day);
+
+  final match = RegExp(r'^(\d{1,2})[/-](\d{1,2})[/-](\d{4})').firstMatch(value);
+  if (match != null) {
+    final first = int.parse(match.group(1)!);
+    final second = int.parse(match.group(2)!);
+    final year = int.parse(match.group(3)!);
+    return DateTime(year, second, first);
+  }
+
+  final monthNames = <String, int>{
+    'ene': 1, 'enero': 1,
+    'feb': 2, 'febrero': 2,
+    'mar': 3, 'marzo': 3,
+    'abr': 4, 'abril': 4,
+    'may': 5, 'mayo': 5,
+    'jun': 6, 'junio': 6,
+    'jul': 7, 'julio': 7,
+    'ago': 8, 'agosto': 8,
+    'sep': 9, 'septiembre': 9, 'setiembre': 9,
+    'oct': 10, 'octubre': 10,
+    'nov': 11, 'noviembre': 11,
+    'dic': 12, 'diciembre': 12,
+  };
+  final textual = RegExp(
+    r'^(\d{1,2})\s+(?:de\s+)?([a-záéíóú]+)\s+(?:de\s+)?(\d{4})$',
+    caseSensitive: false,
+  ).firstMatch(value.toLowerCase().trim());
+  if (textual != null) {
+    final day = int.parse(textual.group(1)!);
+    final month = monthNames[textual.group(2)!];
+    final year = int.parse(textual.group(3)!);
+    if (month != null && day >= 1 && day <= 31) {
+      return DateTime(year, month, day);
+    }
+  }
+  return null;
+}
+List<DateTime> _programmingDates(Map<dynamic, dynamic> item) {
+  final dates = <DateTime>{};
+  final mainDate = _programmingDate(item['date']);
+  if (mainDate != null) dates.add(mainDate);
+
+  final rawDays = item['days'];
+  if (rawDays is List) {
+    for (final rawDay in rawDays) {
+      final parsed = _programmingDate(rawDay);
+      if (parsed != null) dates.add(parsed);
+    }
+  } else {
+    final parsed = _programmingDate(rawDays);
+    if (parsed != null) dates.add(parsed);
+  }
+
+  return dates.toList()..sort();
+}
+
+DateTime? _effectiveProgrammingDate(
+  Map<dynamic, dynamic> item, {
+  DateTime? referenceDate,
+}) {
+  // La fecha principal identifica la programación; no debe ser reemplazada
+  // por una fecha posterior solo porque también tenga días recurrentes.
+  final mainDate = _programmingDate(item['date']);
+  if (mainDate != null) return mainDate;
+
+  final dates = _programmingDates(item);
+  if (dates.isEmpty) return null;
+  final now = DateTime.now();
+  final reference = referenceDate ?? DateTime(now.year, now.month, now.day);
+  final upcoming = dates.where((date) => !date.isBefore(reference)).toList();
+  return upcoming.isNotEmpty ? upcoming.first : dates.last;
+}
+
+int _programmingMinutes(dynamic raw) {
+  if (raw == null) return 0;
+  final match = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(raw.toString());
+  if (match == null) return 0;
+  return int.parse(match.group(1)!) * 60 + int.parse(match.group(2)!);
+}
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -30,8 +120,11 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool _todayOnly = true;
   String _routeFilter = 'Todos';
+  DateTimeRange? _dateRange;
   late Future<Map<String, dynamic>> _programmingFuture;
   bool _loggingOut = false;
+  static const int _pageSize = 10;
+  int _visibleCount = _pageSize;
 
   @override
   void initState() {
@@ -50,8 +143,394 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _todayOnly = today;
       _routeFilter = 'Todos';
+      _dateRange = null;
+      _visibleCount = _pageSize;
       _loadProgramaciones();
     });
+  }
+
+  Future<void> _showFiltersSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        DateTime? from = _dateRange?.start;
+        DateTime? to = _dateRange?.end;
+        String status = _routeFilter;
+
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final now = DateTime.now();
+            final today = DateTime(now.year, now.month, now.day);
+
+            Future<void> pickDate({required bool isStart}) async {
+              final selected = await showDatePicker(
+                context: context,
+                locale: const Locale('es', 'PE'),
+                initialDate: (isStart ? from : to) ?? today,
+                firstDate: DateTime(now.year - 5),
+                lastDate: DateTime(now.year + 5),
+                helpText: isStart ? 'Selecciona la fecha inicial' : 'Selecciona la fecha final',
+                cancelText: 'Cancelar',
+                confirmText: 'Aceptar',
+                builder: (pickerContext, child) => Theme(
+                  data: Theme.of(pickerContext).copyWith(
+                    colorScheme: Theme.of(pickerContext).colorScheme.copyWith(
+                      primary: _green,
+                      onPrimary: Colors.white,
+                    ),
+                  ),
+                  child: child!,
+                ),
+              );
+              if (selected == null) return;
+              final date = DateTime(selected.year, selected.month, selected.day);
+              setSheetState(() {
+                if (isStart) {
+                  from = date;
+                  if (to == null || to!.isBefore(date)) to = date;
+                } else {
+                  to = date;
+                  if (from == null || from!.isAfter(date)) from = date;
+                }
+              });
+            }
+
+            void choosePreset(String preset) {
+              setSheetState(() {
+                if (preset == 'Sin filtro') {
+                  from = null;
+                  to = null;
+                  return;
+                }
+                if (preset == 'Hoy') {
+                  from = today;
+                  to = today;
+                  return;
+                }
+                if (preset == '7 días') {
+                  from = today;
+                  to = today.add(const Duration(days: 6));
+                  return;
+                }
+                if (preset == 'Este mes') {
+                  from = DateTime(now.year, now.month, 1);
+                  to = DateTime(now.year, now.month + 1, 0);
+                }
+              });
+            }
+
+            bool presetSelected(String preset) {
+              if (preset == 'Sin filtro') return from == null && to == null;
+              if (from == null || to == null) return false;
+              if (preset == 'Hoy') return from == today && to == today;
+              if (preset == '7 días') {
+                return from == today && to == today.add(const Duration(days: 6));
+              }
+              if (preset == 'Este mes') {
+                return from == DateTime(now.year, now.month, 1) &&
+                    to == DateTime(now.year, now.month + 1, 0);
+              }
+              return false;
+            }
+
+            Widget dateField({required bool isStart}) {
+              final value = isStart ? from : to;
+              return Expanded(
+                child: Material(
+                  color: AppTheme.surfaceSoft,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => pickDate(isStart: isStart),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+                      child: Row(
+                        children: [
+                          Icon(
+                            isStart ? Icons.event_available_rounded : Icons.event_rounded,
+                            color: _green,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isStart ? 'DESDE' : 'HASTA',
+                                  style: TextStyle(
+                                    color: _muted,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: .8,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  value == null ? 'Elegir fecha' : _formatDate(value),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: _cream,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            Widget presetChip(String label) {
+              final selected = presetSelected(label);
+              return ChoiceChip(
+                label: Text(label),
+                selected: selected,
+                showCheckmark: false,
+                onSelected: (_) => choosePreset(label),
+                backgroundColor: AppTheme.surfaceSoft,
+                selectedColor: AppTheme.greenSoft,
+                side: BorderSide(color: selected ? _green : _border),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                labelStyle: TextStyle(
+                  color: selected ? _green : _cream,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              );
+            }
+
+            return Container(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * .86,
+              ),
+              decoration: BoxDecoration(
+                color: _surface,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: _border,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Filtrar recorridos',
+                                style: TextStyle(
+                                  color: _cream,
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -.4,
+                                ),
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                'Elige un periodo y el estado que deseas consultar.',
+                                style: TextStyle(color: _muted, fontSize: 12),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Cerrar',
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                          icon: Icon(Icons.close_rounded, color: _muted),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 22),
+                    Text(
+                      'FECHA DEL RECORRIDO',
+                      style: TextStyle(
+                        color: _cream,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: .8,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 7,
+                      runSpacing: 2,
+                      children: [
+                        presetChip('Sin filtro'),
+                        presetChip('Hoy'),
+                        presetChip('7 días'),
+                        presetChip('Este mes'),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        dateField(isStart: true),
+                        const SizedBox(width: 10),
+                        dateField(isStart: false),
+                      ],
+                    ),
+                    const SizedBox(height: 23),
+                    Text(
+                      'ESTADO DEL RECORRIDO',
+                      style: TextStyle(
+                        color: _cream,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: .8,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 7,
+                      runSpacing: 2,
+                      children: [
+                        for (final option in const ['Todos', 'Pendientes', 'En curso', 'Finalizados'])
+                          ChoiceChip(
+                            label: Text(option),
+                            selected: status == option,
+                            showCheckmark: false,
+                            onSelected: (_) => setSheetState(() => status = option),
+                            backgroundColor: AppTheme.surfaceSoft,
+                            selectedColor: AppTheme.greenSoft,
+                            side: BorderSide(color: status == option ? _green : _border),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            labelStyle: TextStyle(
+                              color: status == option ? _green : _cream,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () {
+                              Navigator.of(sheetContext).pop();
+                              if (!mounted) return;
+                              setState(() {
+                                _dateRange = null;
+                                _routeFilter = 'Todos';
+                                _visibleCount = _pageSize;
+                              });
+                            },
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(50),
+                              foregroundColor: _cream,
+                              side: BorderSide(color: _border),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: Text('Limpiar'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          flex: 2,
+                          child: FilledButton.icon(
+                            onPressed: () {
+                              DateTimeRange? appliedRange;
+                              if (from != null || to != null) {
+                                final first = from ?? to!;
+                                final last = to ?? from!;
+                                appliedRange = DateTimeRange(
+                                  start: first.isBefore(last) ? first : last,
+                                  end: first.isBefore(last) ? last : first,
+                                );
+                              }
+                              Navigator.of(sheetContext).pop();
+                              if (!mounted) return;
+                              setState(() {
+                                _dateRange = appliedRange;
+                                _routeFilter = status;
+                                _visibleCount = _pageSize;
+                              });
+                            },
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(50),
+                              backgroundColor: AppTheme.actionGreen,
+                              foregroundColor: AppTheme.onAction,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            icon: Icon(Icons.filter_alt_rounded, size: 18),
+                            label: Text(
+                              'Aplicar filtros',
+                              style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  String _todayLabel(DateTime date) {
+    const weekdays = [
+      'lunes', 'martes', 'miércoles', 'jueves',
+      'viernes', 'sábado', 'domingo',
+    ];
+    const months = [
+      'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+      'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+    ];
+    return '${weekdays[date.weekday - 1]} ${date.day} de ${months[date.month - 1]}';
+  }
+
+  String _monthGroupLabel(DateTime? date) {
+    if (date == null) return 'Fecha por confirmar';
+    const months = [
+      'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+      'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+    ];
+    return '${months[date.month - 1]} ${date.year}';
+  }
+
+  String _formatDate(DateTime date) {
+    const months = [
+      'ene', 'feb', 'mar', 'abr', 'may', 'jun',
+      'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+    ];
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
   void _changeRouteFilter(String filter) {
@@ -60,7 +539,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _refresh() async {
-    setState(_loadProgramaciones);
+    setState(() {
+      _visibleCount = _pageSize;
+      _loadProgramaciones();
+    });
     try {
       await _programmingFuture;
     } catch (_) {
@@ -78,7 +560,7 @@ class _HomeScreenState extends State<HomeScreen> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      backgroundColor: _surface,
+      backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
@@ -86,14 +568,21 @@ class _HomeScreenState extends State<HomeScreen> {
         final first = _text(widget.employee['first_name'], 'Conductor');
         final last = _text(widget.employee['last_name'], '');
         final fullName = '$first $last'.trim();
-        return SafeArea(
-          child: Padding(
+        return ValueListenableBuilder<ThemeMode>(
+          valueListenable: AppTheme.mode,
+          builder: (context, mode, _) => Container(
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+            ),
+            child: SafeArea(
+              child: Padding(
             padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Tu cuenta',
                   style: TextStyle(
                     color: _cream,
@@ -109,10 +598,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEAF3ED),
+                        color: AppTheme.greenSoft,
                         borderRadius: BorderRadius.circular(18),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         CupertinoIcons.person_fill,
                         color: _green,
                         size: 24,
@@ -125,14 +614,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           Text(
                             fullName,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: _cream,
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                           const SizedBox(height: 3),
-                          const Text(
+                          Text(
                             'Conductor · Sesión activa',
                             style: TextStyle(color: _muted, fontSize: 13),
                           ),
@@ -142,6 +631,64 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
                 const SizedBox(height: 22),
+                Material(
+                  color: AppTheme.surfaceSoft,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: _border),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
+                    child: Row(
+                      children: [
+                        Icon(
+                          mode == ThemeMode.dark
+                              ? Icons.dark_mode_rounded
+                              : Icons.light_mode_rounded,
+                          color: _green,
+                          size: 21,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Modo oscuro',
+                                style: TextStyle(
+                                  inherit: true,
+                                  color: _cream,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                mode == ThemeMode.dark
+                                    ? 'Apariencia oscura activada'
+                                    : 'Apariencia clara activada',
+                                style: TextStyle(
+                                  inherit: true,
+                                  color: _muted,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: mode == ThemeMode.dark,
+                          onChanged: AppTheme.setDarkMode,
+                          activeThumbColor: _green,
+                          activeTrackColor: AppTheme.greenSoft,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
                   height: 50,
@@ -152,15 +699,19 @@ class _HomeScreenState extends State<HomeScreen> {
                             Navigator.of(sheetContext).pop();
                             _logout();
                           },
-                    icon: const Icon(CupertinoIcons.square_arrow_right),
-                    label: const Text('Cerrar sesión'),
+                    icon: Icon(CupertinoIcons.square_arrow_right),
+                    label: Text('Cerrar sesión'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFB3423D),
-                      side: const BorderSide(color: Color(0xFFE9D2D0)),
+                      foregroundColor: AppTheme.danger,
+                      side: BorderSide(
+                        color: AppTheme.danger.withValues(alpha: .38),
+                      ),
                     ),
                   ),
                 ),
               ],
+            ),
+              ),
             ),
           ),
         );
@@ -176,6 +727,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final name = _text(widget.employee['first_name'], 'Conductor');
+    final currentDateLabel = _todayLabel(DateTime.now());
     return Scaffold(
       backgroundColor: _background,
       body: SafeArea(
@@ -195,18 +747,18 @@ class _HomeScreenState extends State<HomeScreen> {
                         width: 46,
                         height: 46,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE8F3EC),
+                          color: AppTheme.greenSoft,
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: const Icon(CupertinoIcons.leaf_arrow_circlepath, color: _green, size: 24),
+                        child: Icon(CupertinoIcons.leaf_arrow_circlepath, color: _green, size: 24),
                       ),
                       const SizedBox(width: 13),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'RSU  ·  OPERACIONES',
+                            Text(
+                              'RSU  ·  CONDUCTORES',
                               style: TextStyle(color: _muted, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.1),
                             ),
                             const SizedBox(height: 4),
@@ -214,7 +766,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               'Hola, $name',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: _cream, fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -0.7),
+                              style: TextStyle(color: _cream, fontSize: 23, fontWeight: FontWeight.w700, letterSpacing: -0.5),
                             ),
                           ],
                         ),
@@ -229,63 +781,89 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Mis recorridos',
-                        style: TextStyle(color: _cream, fontSize: 23, fontWeight: FontWeight.w800, letterSpacing: -0.55),
+                        style: TextStyle(color: _cream, fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -0.35),
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        _todayOnly ? 'Tu programación asignada para hoy.' : 'Consulta tus servicios y su estado.',
-                        style: const TextStyle(color: _muted, fontSize: 14, height: 1.4),
+                        _todayOnly ? 'Programación del $currentDateLabel.' : 'Consulta tus servicios y su estado.',
+                        style: TextStyle(color: _muted, fontSize: 14, height: 1.4),
                       ),
                     ],
                   ),
                 ),
               ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(22, 4, 22, 18),
-                sliver: SliverToBoxAdapter(
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(19),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEAF3ED),
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(CupertinoIcons.info_circle, color: _green, size: 21),
-                        const SizedBox(width: 11),
-                        const Expanded(
-                          child: Text(
-                            'El recorrido se habilita cuando todo el personal registra su asistencia y estás dentro del horario permitido.',
-                            style: TextStyle(color: Color(0xFF315541), fontSize: 13, height: 1.45, fontWeight: FontWeight.w500),
+              if (_todayOnly)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+                  sliver: SliverToBoxAdapter(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: AppTheme.greenSoft,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(CupertinoIcons.info_circle, color: _green, size: 18),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Text(
+                              'El inicio se habilita cuando todo el personal registra su asistencia y estás dentro del horario.',
+                              style: TextStyle(
+                                color: _green,
+                                fontSize: 12,
+                                height: 1.4,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
               if (!_todayOnly)
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                   sliver: SliverToBoxAdapter(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final filter in const ['Todos', 'Pendientes', 'En curso', 'Finalizados']) ...[
-                            _FilterButton(
-                              label: filter,
-                              selected: _routeFilter == filter,
-                              onTap: () => _changeRouteFilter(filter),
-                            ),
-                            const SizedBox(width: 8),
-                          ],
-                        ],
-                      ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.filter_list_rounded, color: _muted, size: 19),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Filtros',
+                                style: TextStyle(
+                                  color: _cream,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${_dateRange == null ? 'Todas las fechas' : '${_formatDate(_dateRange!.start)} – ${_formatDate(_dateRange!.end)}'} · $_routeFilter',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: _muted, fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: _showFiltersSheet,
+                          icon: const Icon(Icons.tune_rounded, size: 17),
+                          label: Text(
+                            (_dateRange != null || _routeFilter != 'Todos')
+                                ? 'Editar'
+                                : 'Filtrar',
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -293,7 +871,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 future: _programmingFuture,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const SliverFillRemaining(
+                    return SliverFillRemaining(
                       hasScrollBody: false,
                       child: Center(child: CircularProgressIndicator(color: _green)),
                     );
@@ -322,11 +900,32 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   final response = snapshot.data ?? {};
                   final items = (response['data'] as List?) ?? [];
+                  final now = DateTime.now();
+                  final today = DateTime(now.year, now.month, now.day);
                   final filteredItems = items.where((raw) {
-                    if (_todayOnly || _routeFilter == 'Todos') return true;
                     if (raw is! Map) return false;
-                    final routeStarted = raw['route_started'] == true;
-                    final routeFinished = raw['route_finished'] == true;
+                    final routeStarted = _apiFlag(raw['route_started']);
+                    final routeFinished = _apiFlag(raw['route_finished']);
+                    final effectiveDate = _effectiveProgrammingDate(raw);
+
+                    if (!_todayOnly && _dateRange != null) {
+                      if (effectiveDate == null) return false;
+                      final start = DateTime(
+                        _dateRange!.start.year,
+                        _dateRange!.start.month,
+                        _dateRange!.start.day,
+                      );
+                      final endExclusive = DateTime(
+                        _dateRange!.end.year,
+                        _dateRange!.end.month,
+                        _dateRange!.end.day,
+                      ).add(const Duration(days: 1));
+                      if (effectiveDate.isBefore(start) || !effectiveDate.isBefore(endExclusive)) {
+                        return false;
+                      }
+                    }
+
+                    if (_todayOnly || _routeFilter == 'Todos') return true;
                     switch (_routeFilter) {
                       case 'En curso':
                         return routeStarted && !routeFinished;
@@ -338,6 +937,48 @@ class _HomeScreenState extends State<HomeScreen> {
                         return true;
                     }
                   }).toList();
+
+                  int compareBySchedule(
+                    Map<String, dynamic> a,
+                    Map<String, dynamic> b, {
+                    bool newestFirst = false,
+                  }) {
+                    final aDate = _effectiveProgrammingDate(a, referenceDate: today);
+                    final bDate = _effectiveProgrammingDate(b, referenceDate: today);
+                    if (aDate == null && bDate != null) return 1;
+                    if (aDate != null && bDate == null) return -1;
+                    if (aDate != null && bDate != null) {
+                      final dateOrder = aDate.compareTo(bDate);
+                      if (dateOrder != 0) return newestFirst ? -dateOrder : dateOrder;
+                    }
+                    final timeOrder = _programmingMinutes(a['hours']).compareTo(
+                      _programmingMinutes(b['hours']),
+                    );
+                    return newestFirst ? -timeOrder : timeOrder;
+                  }
+
+                  final activeItems = <Map<String, dynamic>>[];
+                  final upcomingItems = <Map<String, dynamic>>[];
+                  final historyItems = <Map<String, dynamic>>[];
+
+                  for (final raw in filteredItems) {
+                    final item = Map<String, dynamic>.from(raw as Map);
+                    final started = _apiFlag(item['route_started']);
+                    final finished = _apiFlag(item['route_finished']);
+                    final date = _effectiveProgrammingDate(item, referenceDate: today);
+                    if (started && !finished) {
+                      activeItems.add(item);
+                    } else if (!finished && (date == null || !date.isBefore(today))) {
+                      upcomingItems.add(item);
+                    } else {
+                      historyItems.add(item);
+                    }
+                  }
+
+                  activeItems.sort(compareBySchedule);
+                  upcomingItems.sort(compareBySchedule);
+                  historyItems.sort((a, b) =>
+                      compareBySchedule(a, b, newestFirst: true));
 
                   if (filteredItems.isEmpty) {
                     return SliverFillRemaining(
@@ -358,35 +999,160 @@ class _HomeScreenState extends State<HomeScreen> {
                     );
                   }
 
+                  final allOrderedItems = <Map<String, dynamic>>[
+                    ...activeItems,
+                    ...upcomingItems,
+                    ...historyItems,
+                  ];
+                  final visibleItems = allOrderedItems.take(_visibleCount).toList();
+                  final displayEntries = <Map<String, dynamic>>[
+                    {
+                      'kind': 'summary',
+                      'visible': visibleItems.length,
+                      'total': allOrderedItems.length,
+                    },
+                  ];
+
+                  void appendSection(
+                    String title,
+                    List<Map<String, dynamic>> sectionItems,
+                  ) {
+                    if (sectionItems.isEmpty) return;
+                    displayEntries.add({
+                      'kind': 'section',
+                      'label': title,
+                      'count': sectionItems.length,
+                    });
+                    String? previousDateKey;
+                    for (final item in sectionItems) {
+                      final itemDate = _effectiveProgrammingDate(item, referenceDate: today);
+                      final dateKey = itemDate == null
+                          ? 'unknown'
+                          : '${itemDate.year}-${itemDate.month.toString().padLeft(2, '0')}';
+                      if (dateKey != previousDateKey) {
+                        displayEntries.add({
+                          'kind': 'date',
+                          'label': _monthGroupLabel(itemDate),
+                        });
+                        previousDateKey = dateKey;
+                      }
+                      displayEntries.add({'kind': 'item', 'data': item});
+                    }
+                  }
+
+                  final visibleIds = visibleItems.map((item) => item['id'].toString()).toSet();
+                  appendSection(
+                    'En curso',
+                    activeItems.where((item) => visibleIds.contains(item['id'].toString())).toList(),
+                  );
+                  appendSection(
+                    'Próximos recorridos',
+                    upcomingItems.where((item) => visibleIds.contains(item['id'].toString())).toList(),
+                  );
+                  appendSection(
+                    'Historial',
+                    historyItems.where((item) => visibleIds.contains(item['id'].toString())).toList(),
+                  );
+
+                  if (visibleItems.length < allOrderedItems.length) {
+                    displayEntries.add({'kind': 'load_more'});
+                  }
+
                   return SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-                    sliver: SliverList.separated(
-                      itemCount: filteredItems.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 15),
-                      itemBuilder: (context, index) {
-                        final item = Map<String, dynamic>.from(filteredItems[index] as Map);
-                        final programmingId = int.tryParse(item['id'].toString());
-                        return _ProgrammingCard(
-                          item: item,
-                          today: _todayOnly,
-                          text: _text,
-                          onTap: programmingId == null
-                              ? () {}
-                              : () {
-                                  Navigator.of(context)
-                                      .push(
-                                        MaterialPageRoute<void>(
-                                          builder: (_) => ProgrammingDetailScreen(
-                                            programmingId: programmingId,
-                                          ),
-                                        ),
-                                      )
-                                      .then((_) {
-                                        if (mounted) _refresh();
-                                      });
-                                },
-                        );
-                      },
+                    padding: const EdgeInsets.fromLTRB(20, 2, 20, 28),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final entry = displayEntries[index];
+                          final kind = entry['kind'];
+                          if (kind == 'summary') {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 5),
+                              child: Text(
+                                '${entry['visible']} de ${entry['total']} recorridos',
+                                style: TextStyle(
+                                  color: _muted,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            );
+                          }
+
+                          if (kind == 'section') {
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 18, bottom: 3),
+                              child: _SectionHeader(
+                                label: entry['label'] as String,
+                                count: entry['count'] as int,
+                              ),
+                            );
+                          }
+
+                          if (kind == 'date') {
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 13, bottom: 9),
+                              child: _DateGroupHeader(label: entry['label'] as String),
+                            );
+                          }
+
+                          if (kind == 'load_more') {
+                            final remaining = allOrderedItems.length - visibleItems.length;
+                            final nextBatch = remaining > _pageSize ? _pageSize : remaining;
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 8, bottom: 12),
+                              child: Center(
+                                child: OutlinedButton.icon(
+                                  onPressed: () {
+                                    setState(() {
+                                      _visibleCount = (_visibleCount + _pageSize)
+                                          .clamp(0, allOrderedItems.length)
+                                          .toInt();
+                                    });
+                                  },
+                                  icon: Icon(Icons.expand_more_rounded, size: 19),
+                                  label: Text('Cargar $nextBatch más'),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: _green,
+                                    side: BorderSide(color: _green),
+                                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(13),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+
+                          final item = Map<String, dynamic>.from(entry['data'] as Map);
+                          final programmingId = int.tryParse(item['id'].toString());
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 13),
+                            child: _ProgrammingCard(
+                              item: item,
+                              today: _todayOnly,
+                              text: _text,
+                              onTap: programmingId == null
+                                  ? () {}
+                                  : () {
+                                      Navigator.of(context)
+                                          .push(
+                                            MaterialPageRoute<void>(
+                                              builder: (_) => ProgrammingDetailScreen(
+                                                programmingId: programmingId,
+                                              ),
+                                            ),
+                                          )
+                                          .then((_) {
+                                            if (mounted) _refresh();
+                                          });
+                                    },
+                            ),
+                          );
+                        },
+                        childCount: displayEntries.length,
+                      ),
                     ),
                   );
                 },
@@ -399,6 +1165,8 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: _surface,
         activeColor: _green,
         inactiveColor: _muted,
+        border: Border(top: BorderSide(color: _border, width: .6)),
+        height: 60,
         currentIndex: _todayOnly ? 0 : 1,
         onTap: (index) {
           if (index == 0) {
@@ -419,36 +1187,67 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _FilterButton extends StatelessWidget {
-  const _FilterButton({required this.label, required this.selected, required this.onTap});
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.label, required this.count});
+
   final String label;
-  final bool selected;
-  final VoidCallback onTap;
+  final int count;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? _green : const Color(0xFFF0F3F0),
-      borderRadius: BorderRadius.circular(15),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: selected ? _green : _border),
-          ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: selected ? Colors.white : _cream, fontSize: 13, fontWeight: FontWeight.w700),
+    return Row(
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: _cream,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
           ),
         ),
-      ),
+        const SizedBox(width: 7),
+        Text(
+          count.toString(),
+          style: TextStyle(color: _muted, fontSize: 11),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Divider(color: _border, height: 1)),
+      ],
     );
   }
+}
+
+class _DateGroupHeader extends StatelessWidget {
+  const _DateGroupHeader({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: _muted,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            letterSpacing: .2,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(child: Divider(color: _border, height: 1)),
+      ],
+    );
+  }
+}
+
+String _formatCardDate(DateTime date) {
+  const months = [
+    'ene', 'feb', 'mar', 'abr', 'may', 'jun',
+    'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+  ];
+  return '${date.day} ${months[date.month - 1]} ${date.year}';
 }
 
 class _ProgrammingCard extends StatelessWidget {
@@ -467,208 +1266,276 @@ class _ProgrammingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final people = (item['people'] as List?) ?? [];
-    final days = (item['days'] as List?)?.join(' · ') ?? '';
-    final routeStarted = item['route_started'] == true;
-    final routeFinished = item['route_finished'] == true;
+    final routeStarted = _apiFlag(item['route_started']);
+    final routeFinished = _apiFlag(item['route_finished']);
+    final ready = _apiFlag(item['can_start_route']);
     final status = routeFinished
         ? 'Finalizado'
         : routeStarted
-            ? 'Iniciado'
-            : text(item['status'], 'Programado');
-    final statusColor = routeFinished || routeStarted ? _green : _pending;
-    final ready = item['can_start_route'] == true;
-    final canFinish = item['can_finish_route'] == true;
+            ? 'En curso'
+            : ready
+                ? 'Listo para iniciar'
+                : text(item['status'], 'Programado');
+
+    final emphasizedStatus = !routeFinished && (routeStarted || ready);
+    final statusColor = emphasizedStatus ? _green : _muted;
+    final statusBackground = emphasizedStatus
+        ? AppTheme.greenSoft
+        : AppTheme.surfaceSoft;
+
+    final routeDate = _effectiveProgrammingDate(item);
+    final now = DateTime.now();
+    final todayDate = DateTime(now.year, now.month, now.day);
+    final tomorrow = todayDate.add(const Duration(days: 1));
+    final dateText = routeDate == null
+        ? text(item['date'], (item['days'] as List?)?.join(' · ') ?? 'Fecha pendiente')
+        : routeDate == todayDate
+            ? 'Hoy · ${_formatCardDate(routeDate)}'
+            : routeDate == tomorrow
+                ? 'Mañana · ${_formatCardDate(routeDate)}'
+                : _formatCardDate(routeDate);
+    final zone = text(item['zone'], 'Zona sin especificar');
+    final vehicle = text(item['vehicle'], 'Sin vehículo');
+    final plate = text(item['plate'], 'Sin placa');
+    final hours = text(item['hours'], 'Horario por confirmar');
+    final present = (num.tryParse(item['present_count']?.toString() ?? '') ?? 0)
+        .toInt();
+    final attendanceProgress = people.isEmpty
+        ? 0.0
+        : (present / people.length).clamp(0.0, 1.0).toDouble();
+
+    Widget metaItem(IconData icon, String label, String value) {
+      return Expanded(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: _muted, size: 17),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(color: _muted, fontSize: 10),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: _cream,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(22),
+      color: _surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+        side: BorderSide(color: _border),
+      ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: _surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: _border),
-            boxShadow: const [
-              BoxShadow(color: Color(0x08000000), blurRadius: 18, offset: Offset(0, 5)),
-            ],
-          ),
+        borderRadius: BorderRadius.circular(15),
+        child: Padding(
+          padding: const EdgeInsets.all(15),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: _green.withValues(alpha: .14),
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: Text(
-                      'RECORRIDO #${text(item['id'])}',
-                      style: const TextStyle(
-                        color: _green,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
+                  Text(
+                    'Recorrido #${text(item['id'])}',
+                    style: TextStyle(
+                      color: _muted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const Spacer(),
-                  Flexible(
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: statusBackground,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                     child: Text(
                       status,
-                      textAlign: TextAlign.right,
                       style: TextStyle(
                         color: statusColor,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 15),
-              _InfoLine(
-                icon: Icons.calendar_today_rounded,
-                label: 'Fecha',
-                value: text(item['date'], days.isEmpty ? 'Sin fecha' : days),
-              ),
-              _InfoLine(icon: Icons.map_rounded, label: 'Zona', value: text(item['zone'])),
-              _InfoLine(icon: Icons.local_shipping_rounded, label: 'Vehículo', value: text(item['vehicle'])),
-              _InfoLine(icon: Icons.pin_rounded, label: 'Placa', value: text(item['plate'])),
-              _InfoLine(
-                icon: Icons.schedule_rounded,
-                label: 'Turno',
-                value: '${text(item['shift'])} · ${text(item['hours'], 'Horario no definido')}',
-              ),
-              if (item['notes'] != null && item['notes'].toString().trim().isNotEmpty)
-                _InfoLine(
-                  icon: Icons.notes_rounded,
-                  label: 'Indicaciones',
-                  value: text(item['notes']),
+              const SizedBox(height: 10),
+              Text(
+                zone,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: _cream,
+                  fontSize: 17,
+                  height: 1.2,
+                  fontWeight: FontWeight.w700,
                 ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Icon(Icons.calendar_today_outlined, color: _muted, size: 15),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            dateText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: _cream,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Icon(Icons.schedule_outlined, color: _muted, size: 15),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            hours,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: _cream,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 13),
+              Divider(color: _border, height: 1),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  metaItem(Icons.local_shipping_outlined, 'Vehículo', vehicle),
+                  const SizedBox(width: 14),
+                  metaItem(Icons.pin_outlined, 'Placa', plate),
+                ],
+              ),
               if (today && people.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                const Divider(color: _border),
+                const SizedBox(height: 13),
+                Divider(color: _border, height: 1),
+                const SizedBox(height: 11),
                 Row(
                   children: [
-                    const Text(
-                      'Equipo de trabajo',
-                      style: TextStyle(
-                        color: _cream,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
+                    Expanded(
+                      child: Text(
+                        'Personal asignado',
+                        style: TextStyle(
+                          color: _cream,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                    const Spacer(),
                     Text(
-                      '${item['present_count'] ?? 0} de ${people.length} presentes',
-                      style: const TextStyle(color: _muted, fontSize: 11),
+                      '$present de ${people.length} presentes',
+                      style: TextStyle(
+                        color: _muted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 9),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    minHeight: 4,
+                    value: attendanceProgress,
+                    backgroundColor: AppTheme.surfaceSoft,
+                    valueColor: AlwaysStoppedAnimation<Color>(_green),
+                  ),
+                ),
+                const SizedBox(height: 7),
                 ...people.map((raw) {
                   final person = Map<String, dynamic>.from(raw as Map);
-                  final attended = person['attended'] == true;
+                  final attended = _apiFlag(person['attended']);
                   final role = person['role'] == 'driver' ? 'Conductor' : 'Ayudante';
                   return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(
                       children: [
                         Icon(
-                          attended ? Icons.check_circle_rounded : Icons.schedule_rounded,
-                          color: attended ? _green : _pending,
-                          size: 17,
+                          attended ? Icons.check_circle_outline : Icons.schedule_outlined,
+                          color: attended ? _green : _muted,
+                          size: 15,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             text(person['name']),
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: _cream,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
                         Text(
-                          '$role · ${text(person['attendance_status'], 'Pendiente')}',
-                          style: const TextStyle(color: _muted, fontSize: 10),
+                          role,
+                          style: TextStyle(color: _muted, fontSize: 10),
                         ),
                       ],
                     ),
                   );
                 }),
-                if (routeStarted && canFinish)
-                  Container(
-                    margin: const EdgeInsets.only(top: 10),
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: _green.withValues(alpha: .12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.play_circle_fill_rounded, color: _green, size: 17),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Recorrido iniciado. Recuerda finalizarlo al terminar el servicio.',
-                            style: TextStyle(
-                              color: _green,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                else if (ready)
-                  Container(
-                    margin: const EdgeInsets.only(top: 10),
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: _green.withValues(alpha: .12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.check_circle_rounded, color: _green, size: 17),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Estás dentro del horario para iniciar el recorrido.',
-                            style: TextStyle(
-                              color: _green,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
               ],
-              const SizedBox(height: 14),
-              const Divider(color: _border),
-              const Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Text(
-                    'Ver detalle de programación',
-                    style: TextStyle(
-                      color: _green,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Ver recorrido',
+                      style: TextStyle(
+                        color: _green,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  SizedBox(width: 6),
-                  Icon(Icons.arrow_forward_rounded, color: _green, size: 16),
-                ],
+                    const SizedBox(width: 5),
+                    Icon(Icons.arrow_forward_rounded, color: _green, size: 16),
+                  ],
+                ),
               ),
             ],
           ),
@@ -693,8 +1560,8 @@ class _InfoLine extends StatelessWidget {
         children: [
           Icon(icon, color: _muted, size: 17),
           const SizedBox(width: 9),
-          SizedBox(width: 76, child: Text(label, style: const TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w600))),
-          Expanded(child: Text(value, style: const TextStyle(color: _cream, fontSize: 13, fontWeight: FontWeight.w600, height: 1.35))),
+          SizedBox(width: 76, child: Text(label, style: TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w600))),
+          Expanded(child: Text(value, style: TextStyle(color: _cream, fontSize: 13, fontWeight: FontWeight.w600, height: 1.35))),
         ],
       ),
     );
@@ -719,11 +1586,11 @@ class _EmptyState extends StatelessWidget {
           children: [
             Icon(icon, size: 46, color: _muted),
             const SizedBox(height: 15),
-            Text(title, textAlign: TextAlign.center, style: const TextStyle(color: _cream, fontSize: 19, fontWeight: FontWeight.w800)),
+            Text(title, textAlign: TextAlign.center, style: TextStyle(color: _cream, fontSize: 19, fontWeight: FontWeight.w800)),
             const SizedBox(height: 7),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: _muted, fontSize: 13, height: 1.5)),
+            Text(message, textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 13, height: 1.5)),
             const SizedBox(height: 18),
-            TextButton(onPressed: onTap, child: Text(action, style: const TextStyle(color: _green, fontWeight: FontWeight.w800))),
+            TextButton(onPressed: onTap, child: Text(action)),
           ],
         ),
       ),

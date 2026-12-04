@@ -14,15 +14,18 @@ import '../theme/app_theme.dart';
 import '../utils/location_quality.dart';
 
 
-const _pageBackground = AppColors.background;
-const _panel = AppColors.surface;
-const _panelBorder = AppColors.border;
-const _primaryText = AppColors.text;
-const _secondaryText = AppColors.muted;
-const _accent = AppColors.green;
-const _success = AppColors.green;
-const _pending = AppColors.muted;
+Color get _pageBackground => AppTheme.background;
+Color get _panel => AppTheme.surface;
+Color get _panelBorder => AppTheme.border;
+Color get _primaryText => AppTheme.text;
+Color get _secondaryText => AppTheme.muted;
+Color get _accent => AppTheme.green;
+Color get _success => AppTheme.green;
+Color get _pending => AppTheme.muted;
 const _mapTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+bool _apiFlag(dynamic value) =>
+    value == true || value == 1 || value?.toString().toLowerCase() == 'true';
 
 class ProgrammingDetailScreen extends StatefulWidget {
   const ProgrammingDetailScreen({
@@ -223,7 +226,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo iniciar el recorrido. Inténtalo nuevamente.')),
+        SnackBar(content: Text('No se pudo iniciar el recorrido. Inténtalo nuevamente.')),
       );
     } finally {
       if (mounted) setState(() => _starting = false);
@@ -236,10 +239,10 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
     final present = (data['present_count'] as num?)?.toInt() ?? 0;
     final missingPeople = people
         .whereType<Map>()
-        .where((person) => person['attended'] != true)
+        .where((person) => !_apiFlag(person['attended']))
         .map((person) => person['name']?.toString() ?? 'Personal sin nombre')
         .toList();
-    final allAttended = data['complete'] == true &&
+    final allAttended = _apiFlag(data['complete']) &&
         people.isNotEmpty &&
         missingPeople.isEmpty;
 
@@ -253,9 +256,9 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
           surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: _panelBorder),
+            side: BorderSide(color: _panelBorder),
           ),
-          title: const Text(
+          title: Text(
             'Personal pendiente',
             style: TextStyle(
               color: _primaryText,
@@ -267,7 +270,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'No puedes iniciar el recorrido hasta que todo el personal asignado registre su asistencia.',
                 style: TextStyle(
                   color: _secondaryText,
@@ -282,16 +285,16 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                     padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.schedule_rounded,
-                          color: Color(0xFFD98B24),
+                          color: AppTheme.warning,
                           size: 17,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             name,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: _primaryText,
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -308,7 +311,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
           actions: [
             ElevatedButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Entendido'),
+              child: Text('Entendido'),
             ),
           ],
         ),
@@ -324,7 +327,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: _panelBorder),
+          side: BorderSide(color: _panelBorder),
         ),
         title: Row(
           children: [
@@ -332,17 +335,17 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: (allAttended ? _success : const Color(0xFFD98B24))
+                color: (allAttended ? _success : AppTheme.warning)
                     .withValues(alpha: .12),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 allAttended ? Icons.groups_rounded : Icons.group_outlined,
-                color: allAttended ? _success : const Color(0xFFD98B24),
+                color: allAttended ? _success : AppTheme.warning,
               ),
             ),
             const SizedBox(width: 11),
-            const Expanded(
+            Expanded(
               child: Text(
                 'Todo el personal ha asistido',
                 style: TextStyle(
@@ -368,12 +371,12 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.how_to_reg_rounded, color: _success, size: 20),
+                  Icon(Icons.how_to_reg_rounded, color: _success, size: 20),
                   const SizedBox(width: 9),
                   Expanded(
                     child: Text(
                       '$present de $total personas con asistencia',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _primaryText,
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
@@ -384,7 +387,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Todo el personal asignado ha registrado su asistencia. Puedes iniciar el recorrido.',
               style: TextStyle(
                 color: _secondaryText,
@@ -397,11 +400,11 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancelar'),
+            child: Text('Cancelar'),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Aceptar'),
+            child: Text('Aceptar'),
           ),
         ],
       ),
@@ -439,20 +442,8 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
 
       if (!mounted) return;
 
-      if (permission != LocationPermission.always) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text(
-              'Para seguir registrando con la pantalla apagada, permite la ubicación en segundo plano desde los ajustes de la aplicación.',
-            ),
-            action: SnackBarAction(
-              label: 'AJUSTES',
-              onPressed: () => Geolocator.openAppSettings(),
-            ),
-            duration: const Duration(seconds: 8),
-          ),
-        );
-      }
+      // La falta de permiso permanente no bloquea el inicio del recorrido.
+      // En Android el seguimiento se ejecuta mediante el servicio de ubicación en primer plano.
 
       LocationAccuracyStatus? permissionAccuracy;
       try {
@@ -931,14 +922,8 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
         decoration: BoxDecoration(
           color: color,
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 3),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: .24),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          border: Border.all(color: AppTheme.surface, width: 3),
+
         ),
         child: Icon(icon, color: Colors.white, size: size * .48),
       );
@@ -950,14 +935,14 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
         point: route.first,
         width: 42,
         height: 42,
-        child: mapPoint(const Color(0xFF16A34A), Icons.flag_rounded),
+        child: mapPoint(_accent, Icons.flag_rounded),
       ));
       if (route.length > 1 && routeFinished) {
         markers.add(Marker(
           point: route.last,
           width: 42,
           height: 42,
-          child: mapPoint(const Color(0xFF111827), Icons.flag_rounded),
+          child: mapPoint(_primaryText, Icons.flag_rounded),
         ));
       }
     }
@@ -968,7 +953,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
       polylines.add(Polyline(
         points: segment,
         strokeWidth: 5,
-        color: const Color(0xFF16A34A),
+        color: _accent,
       ));
     }
 
@@ -990,10 +975,10 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
           decoration: BoxDecoration(
-            color: featured ? const Color(0xFF10251A) : AppColors.surfaceSoft,
-            borderRadius: BorderRadius.circular(18),
+            color: featured ? AppTheme.greenSoft : AppTheme.surfaceSoft,
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: featured ? const Color(0xFF245638) : _panelBorder,
+              color: featured ? AppTheme.green.withValues(alpha: .28) : _panelBorder,
             ),
           ),
           child: Column(
@@ -1002,7 +987,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
               Row(
                 children: [
                   Icon(icon, size: 14,
-                    color: featured ? const Color(0xFF86EFAC) : _secondaryText),
+                    color: featured ? _accent : _secondaryText),
                   const SizedBox(width: 5),
                   Expanded(
                     child: Text(
@@ -1010,7 +995,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: featured ? const Color(0xFFBBF7D0) : _secondaryText,
+                        color: featured ? _accent : _secondaryText,
                         fontSize: 9,
                         fontWeight: FontWeight.w800,
                         letterSpacing: .4,
@@ -1026,7 +1011,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                 child: Text(
                   value,
                   style: TextStyle(
-                    color: featured ? Colors.white : _primaryText,
+                    color: _primaryText,
                     fontSize: 19,
                     fontWeight: FontWeight.w900,
                   ),
@@ -1042,15 +1027,8 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: _panel,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: _panelBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: .045),
-            blurRadius: 24,
-            offset: const Offset(0, 9),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1061,10 +1039,10 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDCFCE7),
+                  color: AppTheme.greenSoft,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(Icons.route_rounded, color: Color(0xFF15803D), size: 22),
+                child: Icon(Icons.route_rounded, color: _accent, size: 22),
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -1073,7 +1051,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                   children: [
                     Text(
                       routeFinished ? 'Resumen del recorrido' : 'Seguimiento del recorrido',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _primaryText,
                         fontSize: 14,
                         fontWeight: FontWeight.w900,
@@ -1084,7 +1062,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                       routeFinished
                           ? 'Registro GPS completo'
                           : 'Tu recorrido se registra punto por punto',
-                      style: const TextStyle(color: _secondaryText, fontSize: 10),
+                      style: TextStyle(color: _secondaryText, fontSize: 10),
                     ),
                   ],
                 ),
@@ -1092,7 +1070,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                 decoration: BoxDecoration(
-                  color: routeFinished ? const Color(0xFFF1F5F9) : const Color(0xFFDCFCE7),
+                  color: routeFinished ? AppTheme.surfaceSoft : AppTheme.greenSoft,
                   borderRadius: BorderRadius.circular(30),
                 ),
                 child: Row(
@@ -1102,19 +1080,15 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                       width: 7,
                       height: 7,
                       decoration: BoxDecoration(
-                        color: routeFinished
-                            ? const Color(0xFF64748B)
-                            : const Color(0xFF16A34A),
+                        color: routeFinished ? _secondaryText : _accent,
                         shape: BoxShape.circle,
                       ),
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      routeFinished ? 'FINALIZADO' : 'EN VIVO',
+                      routeFinished ? 'Finalizado' : 'En vivo',
                       style: TextStyle(
-                        color: routeFinished
-                            ? const Color(0xFF475569)
-                            : const Color(0xFF166534),
+                        color: routeFinished ? _secondaryText : _accent,
                         fontSize: 9,
                         fontWeight: FontWeight.w900,
                         letterSpacing: .4,
@@ -1133,7 +1107,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
               width: double.infinity,
               child: mapCenter == null
                   ? Container(
-                      color: AppColors.surfaceSoft,
+                      color: AppTheme.surfaceSoft,
                       child: Center(
                         child: Padding(
                           padding: const EdgeInsets.all(22),
@@ -1153,7 +1127,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                                         ? 'Este recorrido no tiene ubicaciones GPS registradas.'
                                         : 'Esperando la primera ubicación GPS...',
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: _secondaryText,
                                   fontSize: 12,
                                   height: 1.4,
@@ -1192,10 +1166,23 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                             },
                           ),
                           children: [
-                            TileLayer(
-                              urlTemplate: _mapTileUrl,
-                              userAgentPackageName: 'com.example.doctor',
-                              maxNativeZoom: 19,
+                            ColorFiltered(
+                              colorFilter: AppTheme.isDark
+                                  ? const ColorFilter.matrix([
+                                      -0.14882, -0.50064, -0.05054, 0, 220,
+                                      -0.14882, -0.50064, -0.05054, 0, 220,
+                                      -0.14882, -0.50064, -0.05054, 0, 220,
+                                      0, 0, 0, 1, 0,
+                                    ])
+                                  : const ColorFilter.mode(
+                                      Colors.transparent,
+                                      BlendMode.dst,
+                                    ),
+                              child: TileLayer(
+                                urlTemplate: _mapTileUrl,
+                                userAgentPackageName: 'com.example.doctor',
+                                maxNativeZoom: 19,
+                              ),
                             ),
                             if (polylines.isNotEmpty)
                               PolylineLayer(polylines: polylines),
@@ -1208,15 +1195,15 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                                   height: 54,
                                   child: Container(
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF2563EB).withValues(alpha: .14),
+                                      color: _accent.withValues(alpha: .16),
                                       shape: BoxShape.circle,
                                     ),
                                     padding: const EdgeInsets.all(7),
                                     child: Container(
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF2563EB),
+                                        color: _accent,
                                         shape: BoxShape.circle,
-                                        border: Border.all(color: Colors.white, width: 3),
+                                        border: Border.all(color: AppTheme.surface, width: 3),
                                         boxShadow: [
                                           BoxShadow(
                                             color: Colors.black.withValues(alpha: .22),
@@ -1225,7 +1212,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                                           ),
                                         ],
                                       ),
-                                      child: const Icon(Icons.local_shipping_rounded,
+                                      child: Icon(Icons.local_shipping_rounded,
                                         color: Colors.white, size: 20),
                                     ),
                                   ),
@@ -1239,29 +1226,23 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: .96),
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: .10),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
+                              color: AppTheme.surface.withValues(alpha: .96),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppTheme.border),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
                                   routeFinished ? Icons.flag_rounded : Icons.navigation_rounded,
-                                  color: const Color(0xFF15803D),
+                                  color: _accent,
                                   size: 15,
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
                                   routeFinished ? 'Ruta realizada' : 'Vehículo en seguimiento',
-                                  style: const TextStyle(
-                                    color: Color(0xFF17211B),
+                                  style: TextStyle(
+                                    color: AppTheme.text,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -1306,11 +1287,11 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: .94),
+                              color: AppTheme.surface.withValues(alpha: .94),
                               borderRadius: BorderRadius.circular(5),
                             ),
-                            child: const Text('© OpenStreetMap contributors',
-                              style: TextStyle(color: Color(0xFF333333), fontSize: 9)),
+                            child: Text('© OpenStreetMap contributors',
+                              style: TextStyle(color: AppTheme.text, fontSize: 9)),
                           ),
                         ),
                       ],
@@ -1332,12 +1313,12 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
           const SizedBox(height: 11),
           Row(
             children: [
-              const Icon(Icons.my_location_rounded, size: 14, color: _success),
+              Icon(Icons.my_location_rounded, size: 14, color: _success),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   route.length.toString() + ' puntos GPS guardados',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _primaryText,
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
@@ -1346,7 +1327,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
               ),
               Text(
                 _routeSegments.length.toString() + ' tramos',
-                style: const TextStyle(
+                style: TextStyle(
                   color: _secondaryText,
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
@@ -1358,12 +1339,12 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
             const SizedBox(height: 7),
             Row(
               children: [
-                const Icon(Icons.gps_fixed_rounded, size: 13, color: _secondaryText),
+                Icon(Icons.gps_fixed_rounded, size: 13, color: _secondaryText),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     'Precisión GPS: ±' + position.accuracy.toStringAsFixed(0) + ' m',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _secondaryText,
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
@@ -1372,7 +1353,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                 ),
                 Text(
                   (position.speed < 0.5 ? 0 : (position.speed * 3.6).round()).toString() + ' km/h',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _success,
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
@@ -1389,8 +1370,8 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
               decoration: BoxDecoration(
                 color: _locationSyncMessage!.contains('No se pudo') ||
                         _locationSyncMessage!.contains('descartó')
-                    ? const Color(0xFFFFF7ED)
-                    : const Color(0xFFF0FDF4),
+                    ? AppTheme.surfaceSoft
+                    : AppTheme.greenSoft,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -1398,8 +1379,8 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                 style: TextStyle(
                   color: _locationSyncMessage!.contains('No se pudo') ||
                           _locationSyncMessage!.contains('descartó')
-                      ? const Color(0xFF9A3412)
-                      : const Color(0xFF166534),
+                      ? AppTheme.danger
+                      : _accent,
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
                 ),
@@ -1423,13 +1404,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
         decoration: BoxDecoration(
           color: _panel,
           border: Border(top: BorderSide(color: _panelBorder)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: .045),
-              blurRadius: 18,
-              offset: const Offset(0, -5),
-            ),
-          ],
+
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1445,18 +1420,18 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       )
-                    : const Icon(Icons.flag_rounded, size: 19),
+                    : Icon(Icons.flag_rounded, size: 19),
                 label: Text(
-                  _finishing ? 'FINALIZANDO RECORRIDO…' : 'FINALIZAR RECORRIDO',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: .35),
+                  _finishing ? 'Finalizando recorrido…' : 'Finalizar recorrido',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _accent,
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: AppColors.surfaceSoft,
-                  disabledForegroundColor: AppColors.muted,
+                  backgroundColor: AppTheme.actionGreen,
+                  foregroundColor: AppTheme.onAction,
+                  disabledBackgroundColor: AppTheme.surfaceSoft,
+                  disabledForegroundColor: AppTheme.muted,
                   elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ),
@@ -1466,7 +1441,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: _secondaryText, fontSize: 10, height: 1.3),
+              style: TextStyle(color: _secondaryText, fontSize: 10, height: 1.3),
             ),
           ],
         ),
@@ -1480,18 +1455,18 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Finalizar recorrido'),
-        content: const Text(
+        title: Text('Finalizar recorrido'),
+        content: Text(
           '¿Confirmas que el recorrido ha terminado? Esta acción cerrará la programación.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Continuar recorrido'),
+            child: Text('Continuar recorrido'),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Finalizar'),
+            child: Text('Finalizar'),
           ),
         ],
       ),
@@ -1612,7 +1587,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('No se pudo finalizar el recorrido. Inténtalo nuevamente.'),
         ),
       );
@@ -1663,23 +1638,23 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                     child: CupertinoButton(
                       padding: EdgeInsets.zero,
                       onPressed: () => Navigator.of(context).maybePop(),
-                      child: const Icon(
+                      child: Icon(
                         CupertinoIcons.chevron_left,
                         color: _primaryText,
                         size: 25,
                       ),
                     ),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       children: [
                         Text(
-                          'RECORRIDO',
+                          'Recorrido',
                           style: TextStyle(
                             color: _secondaryText,
                             fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: .6,
                           ),
                         ),
                         SizedBox(height: 2),
@@ -1687,9 +1662,9 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                           'Detalle de programación',
                           style: TextStyle(
                             color: _primaryText,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.3,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.2,
                           ),
                         ),
                       ],
@@ -1707,7 +1682,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
           // anterior; así el FutureBuilder no desmonta el mapa cada 30 segundos.
           if (snapshot.connectionState == ConnectionState.waiting &&
               !snapshot.hasData) {
-            return const Center(
+            return Center(
               child: CircularProgressIndicator(color: _accent),
             );
           }
@@ -1742,11 +1717,11 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
               .where((person) => person['role'] != 'driver')
               .map((person) => _value(person['name']))
               .toList();
-          final canStart = data['can_start_route'] == true;
-          final routeStarted = data['route_started'] == true;
-          final routeFinished = data['route_finished'] == true;
+          final canStart = _apiFlag(data['can_start_route']);
+          final routeStarted = _apiFlag(data['route_started']);
+          final routeFinished = _apiFlag(data['route_finished']);
           _routeIsFinished = routeFinished;
-          final canFinish = data['can_finish_route'] == true;
+          final canFinish = _apiFlag(data['can_finish_route']);
           final startMessage = _value(
             data['start_message'],
             canStart
@@ -1758,7 +1733,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
             'El recorrido debe finalizarse cuando termine el servicio.',
           );
           final actionMessage = routeStarted ? finishMessage : startMessage;
-          final complete = data['complete'] == true;
+          final complete = _apiFlag(data['complete']);
 
           _syncRouteRefresh(routeStarted, routeFinished);
 
@@ -1780,7 +1755,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                     onRefresh: _refreshDetail,
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 26),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
                       children: [
                         Row(
                           children: [
@@ -1802,7 +1777,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                                   color: _success.withValues(alpha: .3),
                                 ),
                               ),
-                              child: const Row(
+                              child: Row(
                                 children: [
                                   Icon(
                                     Icons.radio_button_checked_rounded,
@@ -1865,8 +1840,8 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                           const SizedBox(height: 10),
                           Text(
                             _locationError!,
-                            style: const TextStyle(
-                              color: Color(0xFFB45309),
+                            style: TextStyle(
+                              color: AppTheme.danger,
                               fontSize: 12,
                             ),
                           ),
@@ -1877,11 +1852,11 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                           const SizedBox(height: 8),
                           OutlinedButton.icon(
                             onPressed: _refreshLocation,
-                            icon: const Icon(Icons.my_location_rounded),
-                            label: const Text('REINTENTAR GPS'),
+                            icon: Icon(Icons.my_location_rounded),
+                            label: Text('REINTENTAR GPS'),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: _success,
-                              side: const BorderSide(color: _success),
+                              side: BorderSide(color: _success),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -1914,7 +1889,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
             },
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
               children: [
                 _DateTile(date: _formattedDate(data['date'])),
                 const SizedBox(height: 12),
@@ -1972,7 +1947,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                 const SizedBox(height: 20),
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Estado de asistencia del personal',
                         style: TextStyle(
@@ -1984,7 +1959,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                     ),
                     Text(
                       '${data['present_count'] ?? 0}/${people.length}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _secondaryText,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -1996,7 +1971,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                 _DetailPanel(
                   children: people.isEmpty
                       ? [
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.symmetric(vertical: 8),
                             child: Text(
                               'Todavía no hay personal asociado a esta programación.',
@@ -2006,7 +1981,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                         ]
                       : people.map((person) {
                           final isDriver = person['role'] == 'driver';
-                          final attended = person['attended'] == true;
+                          final attended = _apiFlag(person['attended']);
                           final status = _value(
                             person['attendance_status'],
                             'Pendiente',
@@ -2045,31 +2020,30 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                             ? (canFinish ? _finishRoute : null)
                             : (canStart ? () => _startRoute(data) : null),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _accent,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: AppColors.surfaceSoft,
-                      disabledForegroundColor: AppColors.muted,
+                      backgroundColor: AppTheme.actionGreen,
+                      foregroundColor: AppTheme.onAction,
+                      disabledBackgroundColor: AppTheme.surfaceSoft,
+                      disabledForegroundColor: AppTheme.muted,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                     child: Text(
                       _starting
-                          ? 'INICIANDO RECORRIDO...'
+                          ? 'Iniciando recorrido…'
                           : _finishing
-                              ? 'FINALIZANDO RECORRIDO...'
+                              ? 'Finalizando recorrido…'
                               : routeFinished
-                                  ? 'RECORRIDO FINALIZADO'
+                                  ? 'Recorrido finalizado'
                                   : routeStarted
-                                      ? 'FINALIZAR RECORRIDO'
+                                      ? 'Finalizar recorrido'
                                       : canStart
-                                          ? 'INICIAR RECORRIDO'
-                                          : 'INICIO NO DISPONIBLE',
-                      style: const TextStyle(
+                                          ? 'Iniciar recorrido'
+                                          : 'Inicio no disponible',
+                      style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: .3,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -2078,7 +2052,7 @@ class _ProgrammingDetailScreenState extends State<ProgrammingDetailScreen>
                 Text(
                   actionMessage,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _secondaryText,
                     fontSize: 11,
                     height: 1.4,
@@ -2111,20 +2085,21 @@ class _MapControlButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: .97),
-      elevation: 3,
+      color: AppTheme.surface.withValues(alpha: .97),
+      elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: AppTheme.border),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(12),
         onTap: onPressed,
         child: Tooltip(
           message: tooltip,
           child: SizedBox(
             width: 44,
             height: 44,
-            child: Icon(icon, color: const Color(0xFF1F2937), size: 19),
+            child: Icon(icon, color: AppTheme.text, size: 19),
           ),
         ),
       ),
@@ -2140,23 +2115,22 @@ class _DateTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
       decoration: BoxDecoration(
-        color: _panel,
-        border: Border.all(color: _panelBorder),
-        borderRadius: BorderRadius.circular(14),
+        color: AppTheme.surfaceSoft,
+        borderRadius: BorderRadius.circular(11),
       ),
       child: Row(
         children: [
-          const Icon(Icons.calendar_month_rounded, color: _accent, size: 23),
-          const SizedBox(width: 12),
+          Icon(Icons.calendar_today_outlined, color: _secondaryText, size: 18),
+          const SizedBox(width: 9),
           Expanded(
             child: Text(
               date,
-              style: const TextStyle(
+              style: TextStyle(
                 color: _primaryText,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -2179,33 +2153,32 @@ class _StatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = complete ? _success : _pending;
+    final color = complete ? _success : _secondaryText;
     final message = complete
-        ? 'El equipo está completo'
-        : 'Hay personal pendiente de asistencia';
+        ? 'Todo el personal registró su asistencia'
+        : 'Personal pendiente de asistencia';
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: .12),
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: color.withValues(alpha: .28)),
+        color: complete ? AppTheme.greenSoft : AppTheme.surfaceSoft,
+        borderRadius: BorderRadius.circular(11),
       ),
       child: Row(
         children: [
           Icon(
-            complete ? Icons.check_circle_rounded : Icons.info_rounded,
+            complete ? Icons.check_circle_outline_rounded : Icons.schedule_outlined,
             color: color,
-            size: 24,
+            size: 19,
           ),
-          const SizedBox(width: 11),
+          const SizedBox(width: 9),
           Expanded(
             child: Text(
               message,
               style: TextStyle(
                 color: color,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -2214,7 +2187,7 @@ class _StatusBanner extends StatelessWidget {
             style: TextStyle(
               color: color,
               fontSize: 12,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -2231,11 +2204,11 @@ class _DetailPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
       decoration: BoxDecoration(
         color: _panel,
         border: Border.all(color: _panelBorder),
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(children: children),
     );
@@ -2256,27 +2229,27 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: _accent, size: 22),
-          const SizedBox(width: 12),
+          Icon(icon, color: _secondaryText, size: 18),
+          const SizedBox(width: 10),
           SizedBox(
-            width: 82,
+            width: 78,
             child: Text(
               label,
-              style: const TextStyle(color: _secondaryText, fontSize: 12),
+              style: TextStyle(color: _secondaryText, fontSize: 12),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 color: _primaryText,
                 fontSize: 13,
-                height: 1.4,
-                fontWeight: FontWeight.w700,
+                height: 1.35,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -2305,15 +2278,15 @@ class _PersonAttendanceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = attended ? _success : _pending;
+    final statusColor = attended ? _success : _secondaryText;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 9),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
           Icon(
-            isDriver ? Icons.badge_rounded : Icons.person_rounded,
+            isDriver ? Icons.badge_outlined : Icons.person_outline_rounded,
             color: _secondaryText,
-            size: 20,
+            size: 19,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -2322,24 +2295,24 @@ class _PersonAttendanceRow extends StatelessWidget {
               children: [
                 Text(
                   name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _primaryText,
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   role,
-                  style: const TextStyle(color: _secondaryText, fontSize: 10),
+                  style: TextStyle(color: _secondaryText, fontSize: 10),
                 ),
               ],
             ),
           ),
           Icon(
-            attended ? Icons.check_circle_rounded : Icons.schedule_rounded,
+            attended ? Icons.check_circle_outline_rounded : Icons.schedule_outlined,
             color: statusColor,
-            size: 17,
+            size: 16,
           ),
           const SizedBox(width: 6),
           Column(
@@ -2350,13 +2323,13 @@ class _PersonAttendanceRow extends StatelessWidget {
                 style: TextStyle(
                   color: statusColor,
                   fontSize: 11,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               if (time != null && time!.isNotEmpty)
                 Text(
                   time!,
-                  style: const TextStyle(color: _secondaryText, fontSize: 10),
+                  style: TextStyle(color: _secondaryText, fontSize: 10),
                 ),
             ],
           ),
@@ -2380,9 +2353,9 @@ class _DetailError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off_rounded, color: _secondaryText, size: 42),
+            Icon(Icons.cloud_off_rounded, color: _secondaryText, size: 42),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'No se pudo cargar el detalle',
               style: TextStyle(
                 color: _primaryText,
@@ -2394,16 +2367,13 @@ class _DetailError extends StatelessWidget {
             const SizedBox(height: 7),
             Text(
               message,
-              style: const TextStyle(color: _secondaryText, fontSize: 12),
+              style: TextStyle(color: _secondaryText, fontSize: 12),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
             TextButton(
               onPressed: onRetry,
-              child: const Text(
-                'Volver a intentar',
-                style: TextStyle(color: _accent, fontWeight: FontWeight.w800),
-              ),
+              child: Text('Volver a intentar'),
             ),
           ],
         ),
