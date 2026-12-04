@@ -19,17 +19,6 @@ La aplicación registra una ruta GPS; **no implementa un contador de pasos del a
 
 La ubicación se comparte únicamente mientras el conductor mantiene un recorrido iniciado. Al finalizar, la app envía el punto GPS final antes de cerrar el recorrido.
 
-## Backend
+## Manual de instalación
 
-La URL base se configura en `lib/config/api_config.dart` y puede sustituirse al compilar mediante `--dart-define=API_BASE_URL=...`.
-
-## Comprobaciones y APK
-
-```bash
-flutter pub get
-flutter analyze
-flutter test
-flutter build apk --release --dart-define=API_BASE_URL=https://project-topicos-1.onrender.com
-```
-
-El APK se genera en `build/app/outputs/flutter-apk/app-release.apk`.
+Consulta la [guía de instalación y compilación para Android](docs/installation/README.md), que describe los requisitos, la configuración del backend, la ejecución en un dispositivo y la generación del APK.
