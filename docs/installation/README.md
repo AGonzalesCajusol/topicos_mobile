@@ -1,176 +1,215 @@
-# RSU-Project — Aplicación móvil
+# RSU-Project — Manual de instalación y compilación para Android
 
-Aplicación móvil desarrollada con Flutter para el personal conductor del Sistema de Gestión de Residuos Sólidos (SGRS JLO) de la Municipalidad Distrital de José Leonardo Ortiz. Permite autenticarse, consultar las programaciones asignadas y gestionar recorridos con seguimiento de ubicación GPS.
+Aplicación móvil desarrollada con Flutter para el personal conductor del Sistema de Gestión de Residuos Sólidos (SGRS JLO) de la Municipalidad Distrital de José Leonardo Ortiz. Permite iniciar sesión, consultar las programaciones asignadas, iniciar y finalizar recorridos y enviar la ubicación GPS asociada al recorrido.
 
-## Tecnologías
+## 1. Tecnologías utilizadas
 
-- Flutter y Dart.
-- Android SDK y Gradle para compilar la versión Android.
+- Flutter y Dart para el desarrollo móvil.
+- Android SDK, Kotlin y Gradle para la compilación Android.
 - Laravel como backend mediante API HTTP.
-- Almacenamiento seguro local para las credenciales de sesión.
-- Geolocator para obtener la ubicación del dispositivo.
-- Flutter Map y OpenStreetMap para visualizar mapas.
+- `http` para las solicitudes a la API.
+- `flutter_secure_storage` para el almacenamiento seguro de datos de sesión.
+- `geolocator` para obtener la ubicación del dispositivo.
+- `flutter_map` y OpenStreetMap para la visualización cartográfica.
 
-## Requisitos previos
+## 2. Requisitos previos
 
-Para instalar y ejecutar el proyecto desde el código fuente se necesita:
+Para instalar y ejecutar el proyecto desde el código fuente se requiere:
 
 - Git.
-- Flutter SDK estable compatible con Dart `^3.14.0` (el proyecto declara ese rango en `pubspec.yaml`).
-- Android Studio o Android SDK instalado.
-- Android SDK Platform Tools y las herramientas de compilación de Android requeridas por la versión de Flutter instalada.
-- Un dispositivo Android con depuración USB habilitada o un emulador configurado.
+- Flutter SDK en el canal estable, con Dart compatible con el rango `^3.14.0` declarado en `pubspec.yaml`.
+- Android Studio con Android SDK instalado.
+- Android SDK Platform-Tools y las herramientas de compilación solicitadas por la versión de Flutter instalada.
+- Un teléfono Android con depuración USB habilitada o un emulador configurado.
 - Conexión a Internet.
+- Acceso al backend Laravel desplegado.
 
-> No es necesario instalar PHP, Composer, Laravel ni MySQL en el equipo donde se ejecuta esta aplicación móvil. Esos componentes pertenecen al backend, que debe estar desplegado y accesible por separado.
+> **Importante:** no necesitas instalar PHP, Composer, Laravel ni MySQL en el equipo donde ejecutarás esta aplicación móvil. Esos componentes corresponden al backend, que funciona por separado.
 
-## 1. Obtener el código fuente
+## 3. Descargar el proyecto
 
-Clona el repositorio y entra en la carpeta del proyecto:
+Clona el repositorio y accede a su carpeta:
 
 ```bash
 git clone https://github.com/AGonzalesCajusol/topicos_mobile.git
 cd topicos_mobile
 ```
 
-La rama de trabajo del repositorio es `secondary`. Para descargarla explícitamente:
+La rama estable de trabajo indicada por este repositorio es `secondary`. Para seleccionarla expresamente:
 
 ```bash
 git checkout secondary
 ```
 
-## 2. Configurar Flutter y Android
+## 4. Preparar Flutter y Android
 
-Comprueba que Flutter esté disponible desde la terminal:
+Comprueba que Flutter esté instalado:
 
 ```bash
 flutter --version
-flutter doctor
+flutter doctor -v
 ```
 
-Revisa el resultado de `flutter doctor` y completa la instalación del Android SDK si aparece como faltante. Desde Android Studio, instala las herramientas de Android SDK y acepta las licencias:
+Si Android Studio o el Android SDK todavía no están configurados, instálalos desde Android Studio y completa la configuración del SDK. Luego acepta las licencias:
 
 ```bash
 flutter doctor --android-licenses
 ```
 
-Acepta las licencias solicitadas. Después verifica que Flutter reconozca el dispositivo o emulador:
+Acepta las licencias solicitadas y vuelve a ejecutar:
+
+```bash
+flutter doctor -v
+```
+
+En Windows, agrega la carpeta `bin` de Flutter a la variable de entorno `PATH`. Así podrás ejecutar `flutter` desde PowerShell o CMD.
+
+Verifica que Flutter detecte el teléfono o emulador:
 
 ```bash
 flutter devices
 ```
 
-En Windows, agrega la carpeta `bin` del Flutter SDK al `PATH` para poder ejecutar los comandos desde PowerShell o CMD.
+En un teléfono físico, activa las Opciones de desarrollador y la Depuración USB. Al conectarlo, acepta el mensaje de autorización que aparece en el teléfono.
 
-## 3. Instalar las dependencias
+## 5. Instalar las dependencias
 
-Desde la raíz del proyecto ejecuta:
+Desde la carpeta raíz del proyecto ejecuta:
 
 ```bash
 flutter pub get
 ```
 
-Este comando instala las dependencias declaradas en `pubspec.yaml`. No modifiques las versiones de paquetes para una instalación normal; utiliza las versiones fijadas por el proyecto y su archivo `pubspec.lock`.
+El comando descarga las dependencias especificadas en `pubspec.yaml`. El repositorio incluye `pubspec.lock`; conserva ese archivo para mantener las versiones resueltas del proyecto.
 
-## 4. Configurar la conexión con el backend
+## 6. Configurar la URL del backend
 
-La aplicación consume la API del sistema Laravel. La URL base se define en:
+La dirección del backend se configura en:
 
 `lib/config/api_config.dart`
 
-Actualmente, la configuración predeterminada del proyecto es:
+La configuración predeterminada actual es:
 
 ```text
 https://project-topicos-1.onrender.com
 ```
 
-La clase `ApiConfig` agrega el prefijo `/api/` a las rutas de los servicios. Por ello, el valor de `API_BASE_URL` debe contener únicamente el dominio raíz del backend: no agregues `/api` al final.
+La clase `ApiConfig` construye las rutas agregando automáticamente el prefijo `/api/`. Por ese motivo, el valor de `API_BASE_URL` debe ser únicamente el dominio raíz: **no agregues `/api` al final**.
 
-Para utilizar otro entorno sin modificar el código, pasa la URL al ejecutar o compilar:
+Para usar otro servidor, puedes indicar la URL al ejecutar o compilar la aplicación mediante `--dart-define`, sin modificar el código:
 
 ```bash
 flutter run --dart-define=API_BASE_URL=https://TU-DOMINIO-BACKEND
 ```
 
-Sustituye `https://TU-DOMINIO-BACKEND` por el dominio HTTPS real donde se encuentre desplegada la API Laravel. El backend debe estar operativo, exponer las rutas API que utiliza la aplicación y permitir las solicitudes desde el dispositivo.
+Reemplaza `https://TU-DOMINIO-BACKEND` por el dominio HTTPS real donde se encuentre desplegada la API Laravel. El servidor debe estar disponible desde el teléfono y contar con las rutas API que consume la aplicación.
 
-## 5. Ejecutar la aplicación en modo desarrollo
+## 7. Ejecutar la aplicación
 
-Conecta un teléfono Android con depuración USB habilitada o inicia un emulador. Luego ejecuta:
+Conecta un dispositivo Android o inicia un emulador. Desde la raíz del proyecto ejecuta:
 
 ```bash
 flutter run --dart-define=API_BASE_URL=https://project-topicos-1.onrender.com
 ```
 
-Para un backend diferente, reemplaza el valor por su dominio raíz. La aplicación se instalará y abrirá en el dispositivo seleccionado.
+Para utilizar otro entorno, reemplaza el dominio por el correspondiente. Flutter compilará e instalará la aplicación en el dispositivo seleccionado.
 
-## 6. Generar el APK para Android
+## 8. Generar el APK de Android
 
-Para generar el APK de distribución:
+Para generar una versión instalable:
 
 ```bash
 flutter build apk --release --dart-define=API_BASE_URL=https://project-topicos-1.onrender.com
 ```
 
-El archivo se genera en:
+Al finalizar correctamente, el archivo estará en:
 
 ```text
 build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Copia ese APK al dispositivo Android e instálalo. Es posible que Android solicite permitir la instalación desde esa fuente.
+Copia `app-release.apk` al teléfono Android y ábrelo para iniciar la instalación. Android puede solicitar que habilites temporalmente la instalación de aplicaciones desde esa fuente.
 
-### Firma de publicación
+### Consideración sobre la firma
 
-La configuración actual de `android/app/build.gradle.kts` firma el tipo `release` con la configuración de depuración. Esto permite generar un APK de prueba, pero antes de distribuir una versión oficial o publicar en Google Play se debe configurar una clave de firma de publicación propia y mantenerla protegida. No compartas el archivo de clave ni sus contraseñas en el repositorio.
+La configuración actual de `android/app/build.gradle.kts` utiliza la firma de depuración para el tipo `release`. Esto permite generar un APK de prueba e instalación directa, pero **no equivale a una firma de publicación propia**. Antes de distribuir una versión oficial o publicar en Google Play, configura una clave de firma de publicación y guárdala de forma segura. No subas el archivo de claves ni sus contraseñas al repositorio.
 
-## 7. Permisos de ubicación
+## 9. Permisos de ubicación y seguimiento GPS
 
-La aplicación declara permisos Android para Internet, ubicación aproximada y precisa, ubicación en segundo plano, servicio en primer plano y mantenimiento del dispositivo activo.
+En Android, la aplicación declara permisos para Internet, ubicación aproximada y precisa, ubicación en segundo plano, servicio en primer plano y mantenimiento del dispositivo activo.
 
-Al utilizar el seguimiento de recorridos:
+Para utilizar el seguimiento de recorridos:
 
 1. Activa la ubicación/GPS del teléfono.
 2. Concede el permiso de ubicación precisa cuando Android lo solicite.
-3. Permite el acceso a ubicación en segundo plano cuando el sistema lo solicite y sea necesario para continuar el recorrido con la aplicación fuera de pantalla.
-4. Mantén habilitadas las notificaciones de la aplicación para visualizar el servicio de seguimiento.
-5. En algunos equipos, como Samsung, revisa que el ahorro de batería no restrinja la ejecución de RSU-Project durante un recorrido.
+3. Cuando el sistema lo solicite y sea necesario para continuar el recorrido fuera de pantalla, concede el permiso de ubicación en segundo plano.
+4. Mantén habilitadas las notificaciones de la aplicación mientras el servicio de seguimiento esté activo.
+5. En equipos que administran agresivamente la batería, como algunos Samsung, evita que el ahorro de energía suspenda la aplicación durante el recorrido.
 
-El seguimiento GPS se utiliza durante un recorrido iniciado y se detiene al finalizarlo. El backend filtra puntos consecutivos que estén a menos de 15 metros del último punto aceptado; por ello, no necesariamente se registra un nuevo punto en cada intervalo si el vehículo no se ha desplazado lo suficiente.
+El seguimiento GPS se utiliza mientras el conductor mantiene un recorrido iniciado y se detiene al finalizarlo. El backend filtra puntos consecutivos ubicados a menos de 15 metros del último punto aceptado; por ello, no se guarda necesariamente una coordenada en cada intervalo si el dispositivo no se ha desplazado lo suficiente.
 
-## 8. Verificaciones recomendadas
+## 10. Comprobaciones posteriores a la instalación
 
-Antes de entregar o instalar una compilación, ejecuta:
+Antes de entregar la aplicación, comprueba que:
+
+- La aplicación se inicia sin cerrarse inesperadamente.
+- El conductor puede iniciar sesión con credenciales válidas.
+- Se muestran las programaciones asignadas desde el backend.
+- Se solicitan los permisos de ubicación necesarios.
+- Es posible iniciar un recorrido y visualizar el mapa.
+- La ubicación se registra durante el recorrido conforme a las reglas del sistema.
+- Al finalizar el recorrido se envía la última ubicación y se completa la operación.
+
+También puedes ejecutar las comprobaciones de desarrollo desde la raíz del proyecto:
 
 ```bash
 flutter analyze
 flutter test
 ```
 
-Comprueba además en un dispositivo Android:
+## 11. Solución de problemas frecuentes
 
-- Que la aplicación se abra correctamente.
-- Que el conductor pueda autenticarse contra el backend.
-- Que se muestren las programaciones asignadas.
-- Que se soliciten y concedan los permisos de ubicación.
-- Que se pueda iniciar un recorrido y visualizar el seguimiento.
-- Que al finalizar el recorrido se envíe el último punto de ubicación.
+### El comando `flutter` no se reconoce
 
-## Solución de problemas
+Verifica que Flutter esté instalado y que la carpeta `bin` del SDK se encuentre agregada a la variable de entorno `PATH`. Cierra y vuelve a abrir la terminal.
 
-**Flutter no reconoce el comando:** verifica que Flutter esté instalado y que su carpeta `bin` esté incluida en la variable de entorno `PATH`.
+### Flutter no encuentra Android SDK o faltan licencias
 
-**No se encuentra Android SDK o no se aceptaron las licencias:** abre Android Studio, instala Android SDK y ejecuta `flutter doctor --android-licenses`.
+Abre Android Studio, instala Android SDK y sus herramientas desde SDK Manager. Después ejecuta:
 
-**No se detecta el teléfono:** habilita las opciones de desarrollador y la depuración USB, acepta la autorización en el dispositivo y comprueba con `flutter devices`.
+```bash
+flutter doctor --android-licenses
+flutter doctor -v
+```
 
-**La aplicación no conecta con el servidor:** confirma que el backend esté activo, que el dominio sea accesible desde el teléfono y que `API_BASE_URL` sea el dominio raíz correcto, sin añadir `/api`.
+### No aparece el teléfono en Flutter
 
-**No se actualiza la ubicación con la pantalla apagada:** revisa los permisos de ubicación en segundo plano, las notificaciones y las restricciones de batería del fabricante.
+Habilita la Depuración USB, conecta el dispositivo con un cable que permita transferencia de datos y acepta la autorización en el teléfono. Comprueba nuevamente:
 
-**Error al generar el APK:** ejecuta `flutter doctor -v`, revisa que las herramientas de Android estén instaladas y vuelve a ejecutar `flutter pub get` antes de compilar.
+```bash
+flutter devices
+```
 
-## Repositorios relacionados
+### La aplicación no se conecta al backend
+
+Comprueba que el servidor esté activo y sea accesible desde el teléfono. Verifica que `API_BASE_URL` contenga el dominio raíz y no termine en `/api`.
+
+### El seguimiento se interrumpe al apagar la pantalla
+
+Revisa los permisos de ubicación precisa y en segundo plano, las notificaciones y las restricciones de batería del fabricante. Comprueba también que el recorrido siga iniciado.
+
+### La compilación Android falla
+
+Ejecuta `flutter doctor -v` para identificar componentes faltantes, confirma que Android SDK esté instalado y vuelve a resolver las dependencias:
+
+```bash
+flutter pub get
+flutter build apk --release --dart-define=API_BASE_URL=https://project-topicos-1.onrender.com
+```
+
+Si el error menciona una versión concreta de Android SDK, Build-Tools o NDK, instala desde Android Studio SDK Manager la versión solicitada por el proyecto o por Flutter; no reemplaces versiones al azar.
+
+## 12. Repositorios relacionados
 
 - Aplicación móvil: https://github.com/AGonzalesCajusol/topicos_mobile
 - Backend y aplicación web SGRS JLO: https://github.com/ErickCJS/project-topicos
